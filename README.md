@@ -6,7 +6,7 @@ Juego de Roblox en el que cada jugador tiene su propio negocio de buñuelos.
 
 | Carpeta | Contenido |
 |---|---|
-| `src/server` | Scripts de servidor (Luau). `CopiasNegocio.server.luau` crea un negocio por jugador. |
+| `src/server` | Scripts de servidor (Luau). `Negocio/` está conectada a Studio con Script Sync; `Negocio/CopiasNegocio.legacy.luau` crea un negocio por jugador. |
 | `src/client` | Scripts de cliente (Luau). |
 | `src/shared` | Módulos compartidos (Luau). |
 | `art/blender` | Archivos fuente de Blender (`.blend`). |
@@ -40,7 +40,7 @@ Los dos sobrescriben `art/blender/*.blend` y `generar_negocio.py` también `art/
 ## Montar el juego en Roblox Studio
 
 1. Importa `art/export/negocio.fbx` y deja el Model con el nombre `Negocio` dentro de `ServerStorage`.
-2. Pon `src/server/CopiasNegocio.server.luau` como Script en `ServerScriptService`.
+2. Conecta la carpeta `src/server/Negocio` con Script Sync. Ahí está `CopiasNegocio.legacy.luau`, un Script con RunContext Legacy. Los cambios en esa carpeta se reflejan solos en Studio; para que lleguen a los jugadores hay que publicar (File → Publish to Roblox).
 3. Opcional: crea `workspace.Lotes` con partes llamadas `1`, `2`, `3`... para fijar dónde aparece cada negocio.
 
 Las reglas de trabajo están en [AGENTS.md](AGENTS.md).
