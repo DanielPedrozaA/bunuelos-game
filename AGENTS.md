@@ -5,8 +5,11 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
 ## Código
 
 - El código del juego es Luau. Los scripts de servidor van en `src/server`
-  (`*.server.luau`), los de cliente en `src/client` (`*.client.luau`) y los
-  módulos compartidos en `src/shared`.
+  (`*.server.luau`, o `*.legacy.luau` para un Script con RunContext Legacy),
+  los de cliente en `src/client` (`*.client.luau`) y los módulos compartidos
+  en `src/shared`.
+- Roblox Studio sincroniza `src/server/Negocio` con Script Sync. Edita los
+  scripts ahí; un archivo fuera de esa carpeta no llega al juego.
 - Los scripts de `tools/` son Python para Blender (necesitan `bpy`).
   No los ejecutes sin preguntar: sobrescriben `art/blender/*.blend` y
   `art/export/negocio.fbx`.
@@ -15,7 +18,7 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
 
 - Cada pieza se llama `Grupo__nombre`, con dos guiones bajos. Ejemplo: `Piso__base`.
 - El grupo decide el color, el material y la colisión en
-  `src/server/CopiasNegocio.server.luau`, y el código busca piezas por nombre
+  `src/server/Negocio/CopiasNegocio.legacy.luau`, y el código busca piezas por nombre
   (`Piso__base`, `Anden__acera`, `Bandeja__1`, `Bunuelo__plantilla`...).
 - No renombres piezas existentes. Si hace falta una pieza nueva, sigue el
   mismo formato.
