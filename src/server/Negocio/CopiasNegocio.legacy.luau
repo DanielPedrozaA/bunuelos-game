@@ -4,10 +4,13 @@ local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ANCHO_PISO = 48        -- studs; con esto se corrige la escala del import
-local SEPARACION = 80        -- distancia entre lotes si no existe workspace.Lotes
+local TAMANO_PARQUEADERO = Vector3.new(160, 30, 220)
+local SEPARACION = TAMANO_PARQUEADERO.X  -- distancia entre lotes si no existe workspace.Lotes
 local BUNUELOS_INICIALES = 12
 
 local plantilla = ServerStorage:WaitForChild("Negocio")
+local generadorParqueadero = script.Parent:WaitForChild("Parqueadero")
+local Parqueadero = require(generadorParqueadero)
 
 local COLORES = {
 	Pared = "E9E7E2", Oscuro = "33302F", Madera = "6B432E", Mesa = "4A2E22",
@@ -117,6 +120,26 @@ local function ponerBunuelos(modelo, base, cantidad)
 	end
 end
 
+-- parqueadero alrededor del negocio; "destino" es el centro del fondo del negocio
+local function crearParqueadero(m, destino, tam)
+	local pm = Instance.new("ProceduralModel")
+	pm.Name = "Parqueadero"
+	local atributos = { AnchoLocal = tam.X + 4, FondoLocal = tam.Z + 4 }
+	local escalon = buscar(m, "Piedra__escfre0") -- escaleras de la entrada
+	if escalon then
+		atributos.PuertaX = destino:PointToObjectSpace(escalon.Position).X
+	end
+	for nombre, v in atributos do
+		pm:SetAttribute(nombre, v)
+	end
+	pm.Size = TAMANO_PARQUEADERO
+	pm.Generator = generadorParqueadero
+	-- el hueco del generador queda centrado en el negocio
+	pm:PivotTo(destino * CFrame.new(0, 0, -Parqueadero.centroLocal(TAMANO_PARQUEADERO, atributos)))
+	pm.Parent = m
+	return pm
+end
+
 local lotes = {}  -- numero de lote -> jugador
 local negocios = {}
 
@@ -149,6 +172,7 @@ local function crearNegocio(jugador)
 	local fondoCentro = CFrame.new(caja.Position - Vector3.new(0, tam.Y / 2, 0))
 	local destino = cframeLote(n)
 	m:PivotTo(destino * fondoCentro:ToObjectSpace(m:GetPivot()))
+	crearParqueadero(m, destino, tam)
 	m.Parent = workspace
 
 	local base = buscar(m, "Bunuelo__plantilla")
