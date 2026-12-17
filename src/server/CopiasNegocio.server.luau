@@ -1,0 +1,188 @@
+-- Script (no LocalScript) en ServerScriptService.
+-- Antes: importa negocio.fbx, deja el Model llamado "Negocio" dentro de ServerStorage.
+local Players = game:GetService("Players")
+local ServerStorage = game:GetService("ServerStorage")
+
+local ANCHO_PISO = 48        -- studs; con esto se corrige la escala del import
+local SEPARACION = 80        -- distancia entre lotes si no existe workspace.Lotes
+local BUNUELOS_INICIALES = 12
+
+local plantilla = ServerStorage:WaitForChild("Negocio")
+
+local COLORES = {
+	Pared = "E9E7E2", Oscuro = "33302F", Madera = "6B432E", Mesa = "4A2E22",
+	Amarillo = "D9A441", Piso = "D8CDBB", Piedra = "8B867D", Verde = "5E8C35",
+	Seto = "C9BE3A", Metal = "B9BDC1", Vidrio = "BFE3EA", Insignia = "F2B632",
+	Techo = "D9D5CF", Lampara = "FFF1C9", Pantalla = "F4E7A8", Bunuelo = "C9711F",
+	Bandeja = "CDD0D3", Anden = "B0705A",
+}
+local MATERIALES = {
+	Madera = Enum.Material.Wood, Mesa = Enum.Material.Wood, Metal = Enum.Material.Metal,
+	Piedra = Enum.Material.Slate, Vidrio = Enum.Material.Glass,
+	Lampara = Enum.Material.Neon, Anden = Enum.Material.Brick,
+}
+-- color principal de cada negocio (letrero, sillas rojas, neveras...)
+local TEMAS = { "C4252C", "1F6FB2", "2E8B57", "7B3FA0", "E0641E", "D63384" }
+
+-- solo estas piezas chocan; las agrupadas (sillas, marcos...) bloquearian el paso
+local SOLIDOS = { "^Piso__", "^Pared__", "^Piedra__", "^Techo__", "^Vidrio__",
+	"^Anden__", "^Madera__mostrador", "^Madera__base_vitrina" }
+
+local function esSolido(nombre)
+	if nombre:find("logo_vacio") then return false end
+	for _, patron in SOLIDOS do
+		if nombre:find(patron) then return true end
+	end
+	return false
+end
+
+local function buscar(modelo, nombre)
+	return modelo:FindFirstChild(nombre, true)
+end
+
+local function pintar(modelo, tema)
+	for _, p in modelo:GetDescendants() do
+		if p:IsA("BasePart") then
+			local grupo = p.Name:match("^(%a+)__")
+			if grupo then
+				local hex = (grupo == "Acento" or grupo == "Letrero") and tema or COLORES[grupo]
+				if hex then p.Color = Color3.fromHex(hex) end
+				if p:IsA("MeshPart") then p.TextureID = "" end
+				p.Material = MATERIALES[grupo] or Enum.Material.SmoothPlastic
+				p.Transparency = grupo == "Vidrio" and 0.65 or 0
+			end
+			p.Anchored = true
+			p.CanCollide = esSolido(p.Name)
+		end
+	end
+end
+
+local function ponerNombre(modelo, texto)
+	for _, p in modelo:GetDescendants() do
+		if p:IsA("BasePart") and p.Name:find("^Letrero__") then
+			local caras = p.Size.X > p.Size.Z
+				and { Enum.NormalId.Front, Enum.NormalId.Back }
+				or { Enum.NormalId.Left, Enum.NormalId.Right }
+			for _, cara in caras do
+				local gui = Instance.new("SurfaceGui")
+				gui.Face = cara
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				gui.PixelsPerStud = 50
+				local label = Instance.new("TextLabel")
+				label.Size = UDim2.fromScale(1, 1)
+				label.BackgroundTransparency = 1
+				label.TextColor3 = Color3.new(1, 1, 1)
+				label.Font = Enum.Font.FredokaOne
+				label.TextScaled = true
+				label.Text = texto
+				label.Parent = gui
+				gui.Parent = p
+			end
+		end
+	end
+end
+
+-- llena las 3 bandejas de la vitrina con "cantidad" bunuelos
+local function ponerBunuelos(modelo, base, cantidad)
+	local carpeta = modelo:FindFirstChild("MisBunuelos")
+	if carpeta then carpeta:Destroy() end
+	carpeta = Instance.new("Folder")
+	carpeta.Name = "MisBunuelos"
+	carpeta.Parent = modelo
+
+	local d = math.max(base.Size.X, base.Size.Y, base.Size.Z)
+	local paso = d * 1.15
+	local puestos = 0
+	for i = 1, 3 do
+		local bandeja = buscar(modelo, "Bandeja__" .. i)
+		if not bandeja then continue end
+		local s = bandeja.Size
+		local largoEnX = s.X >= s.Z
+		local columnas = math.floor(math.max(s.X, s.Z) / paso)
+		local filas = math.max(1, math.floor(math.min(s.X, s.Z) / paso))
+		for f = 1, filas do
+			for c = 1, columnas do
+				if puestos >= cantidad then return end
+				local u = (c - (columnas + 1) / 2) * paso
+				local v = (f - (filas + 1) / 2) * paso
+				local b = base:Clone()
+				b.Name = "Bunuelo"
+				b.Transparency = 0
+				b.CFrame = bandeja.CFrame
+					* CFrame.new(largoEnX and u or v, s.Y / 2 + d / 2, largoEnX and v or u)
+				b.Parent = carpeta
+				puestos += 1
+			end
+		end
+	end
+end
+
+local lotes = {}  -- numero de lote -> jugador
+local negocios = {}
+
+local function cframeLote(n)
+	local carpeta = workspace:FindFirstChild("Lotes")
+	local parte = carpeta and carpeta:FindFirstChild(tostring(n))
+	if parte then
+		return parte.CFrame * CFrame.new(0, parte.Size.Y / 2, 0)
+	end
+	return CFrame.new((n - 1) * SEPARACION, 0, 0)
+end
+
+local function crearNegocio(jugador)
+	local n = 1
+	while lotes[n] do n += 1 end
+	lotes[n] = jugador
+
+	local m = plantilla:Clone()
+	m.Name = "Negocio_" .. jugador.UserId
+
+	local piso = buscar(m, "Piso__base")
+	assert(piso, "No encuentro Piso__base dentro de ServerStorage.Negocio")
+	m:ScaleTo(m:GetScale() * ANCHO_PISO / math.max(piso.Size.X, piso.Size.Z))
+
+	pintar(m, TEMAS[(n - 1) % #TEMAS + 1])
+	ponerNombre(m, "Buñuelos de " .. jugador.DisplayName)
+
+	-- apoyar en el lote
+	local caja, tam = m:GetBoundingBox()
+	local fondoCentro = CFrame.new(caja.Position - Vector3.new(0, tam.Y / 2, 0))
+	local destino = cframeLote(n)
+	m:PivotTo(destino * fondoCentro:ToObjectSpace(m:GetPivot()))
+	m.Parent = workspace
+
+	local base = buscar(m, "Bunuelo__plantilla")
+	if base then
+		base.Transparency = 1
+		jugador:SetAttribute("Bunuelos", BUNUELOS_INICIALES)
+		ponerBunuelos(m, base, BUNUELOS_INICIALES)
+		-- para sumar desde tu juego: jugador:SetAttribute("Bunuelos", nuevaCantidad)
+		jugador:GetAttributeChangedSignal("Bunuelos"):Connect(function()
+			ponerBunuelos(m, base, jugador:GetAttribute("Bunuelos"))
+		end)
+	end
+	local acera = buscar(m, "Anden__acera")
+	local function alFrente(personaje) -- aparecer en el anden de su negocio
+		personaje:WaitForChild("HumanoidRootPart")
+		task.wait(0.2)
+		local pos = acera.Position + Vector3.new(0, 5, 0)
+		personaje:PivotTo(CFrame.lookAt(pos, Vector3.new(piso.Position.X, pos.Y, piso.Position.Z)))
+	end
+	jugador.CharacterAdded:Connect(alFrente)
+	if jugador.Character then task.spawn(alFrente, jugador.Character) end
+	negocios[jugador] = { modelo = m, lote = n }
+end
+
+Players.PlayerAdded:Connect(crearNegocio)
+for _, jugador in Players:GetPlayers() do
+	task.spawn(crearNegocio, jugador)
+end
+
+Players.PlayerRemoving:Connect(function(jugador)
+	local datos = negocios[jugador]
+	if datos then
+		datos.modelo:Destroy()
+		lotes[datos.lote] = nil
+		negocios[jugador] = nil
+	end
+end)

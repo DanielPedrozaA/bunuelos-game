@@ -1,0 +1,19 @@
+# Lugares de Roblox Studio (se guardan fuera del repo)
+*.rbxl
+*.rbxlx
+
+# Copias de seguridad de Blender
+*.blend1
+
+# Renders generados por tools/
+art/renders/
+
+# Secretos
+.env
+
+# Python
+__pycache__/
+
+# Notas privadas de IA: se ignora el contenido, la carpeta se conserva
+.ai/notas/*
+!.ai/notas/.gitkeep

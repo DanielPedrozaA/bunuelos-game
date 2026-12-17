@@ -1,0 +1,43 @@
+# Instrucciones para agentes
+
+Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
+
+## Código
+
+- El código del juego es Luau. Los scripts de servidor van en `src/server`
+  (`*.server.luau`), los de cliente en `src/client` (`*.client.luau`) y los
+  módulos compartidos en `src/shared`.
+- Los scripts de `tools/` son Python para Blender (necesitan `bpy`).
+  No los ejecutes sin preguntar: sobrescriben `art/blender/*.blend` y
+  `art/export/negocio.fbx`.
+
+## Nombres de las piezas del modelo
+
+- Cada pieza se llama `Grupo__nombre`, con dos guiones bajos. Ejemplo: `Piso__base`.
+- El grupo decide el color, el material y la colisión en
+  `src/server/CopiasNegocio.server.luau`, y el código busca piezas por nombre
+  (`Piso__base`, `Anden__acera`, `Bandeja__1`, `Bunuelo__plantilla`...).
+- No renombres piezas existentes. Si hace falta una pieza nueva, sigue el
+  mismo formato.
+
+## Textos
+
+- Todo texto que ve el jugador va en español.
+
+## Seguridad
+
+- El servidor no confía en valores del cliente. Todo lo que llegue por
+  RemoteEvent o RemoteFunction se valida en el servidor (tipo, rango y
+  permiso) y el servidor decide el resultado: precios, cantidades, dinero,
+  inventario.
+
+## Acciones que requieren preguntar antes
+
+- Publicar el juego o subir assets a Roblox.
+- Borrar datos: DataStores, archivos del repo o assets.
+
+## Flujo de trabajo
+
+- Todo cambio entra por una rama y un pull request. Nunca hagas commit
+  directo en `main`.
+- No hagas commit ni push sin que te lo pidan.
