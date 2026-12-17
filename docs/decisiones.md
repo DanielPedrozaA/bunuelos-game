@@ -19,3 +19,35 @@ inflar el historial.
 
 `tools/generar_*.py` calculan la raíz del repo a partir de su propia
 ubicación y escriben en `art/blender`, `art/export` y `art/renders`.
+
+## 2026-12-17: la plata sale de vender buñuelos
+
+La moneda de compra es la plata, y se gana vendiendo buñuelos. Da decisiones al jugador (producir o vender) y hace que decorar valga la pena.
+
+## 2026-12-17: clientes NPC que caminan hasta la tienda
+
+Los clientes se ven llegar y comprar, para dar vida a la tienda. Cuesta más de construir que una venta automática.
+
+## 2026-12-17: raids contra jugadores conectados y desconectados
+
+Los dos tipos de raid entran en el diseño. Propuesta de orden: construir primero la versión contra desconectados, que es más simple de balancear.
+
+## 2026-12-17: se puede visitar y ayudar en terrenos ajenos
+
+Los jugadores pueden visitar el terreno de otros y ayudarles. Falta definir qué puede hacer un visitante.
+
+## 2026-12-17: escudo contra raids comprable con plata o Robux
+
+El jugador puede pagar un escudo de protección con plata del juego o con Robux. Falta definir su duración y su precio. Riesgo a vigilar: que pagar el escudo se sienta obligatorio.
+
+## 2026-12-17: seis tamaños de local, todos locales físicos con mesas
+
+Ningún tamaño es un carrito ni un puesto: todos son locales con mesas. Los nombres y las dimensiones quedan por definir.
+
+## 2026-12-17: monetización con Robux
+
+Se venderán decoración exclusiva, pases de producción y terrenos o locales más grandes, además de los escudos.
+
+## 2026-12-17: números muy grandes, estilo "brainrot"
+
+Costos y ganancias en miles, millones y más, para que el jugador sienta que maneja mucha plata. Falta definir cómo se muestran.

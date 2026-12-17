@@ -4,9 +4,10 @@
 
 - [ ] Ejecutar `tools/generar_negocio.py` y `tools/generar_bunuelos.py` en
       Blender para comprobar las rutas nuevas.
-- [ ] Definir el bucle principal del juego (ver `docs/diseno.md`).
+- [ ] Resolver las preguntas abiertas de `docs/diseno.md`.
 - [ ] Guardar el progreso del jugador (DataStore).
 
 ## Hechas
 
 - [x] Estructura inicial del repo.
+- [x] Definir el bucle principal del juego (ver `docs/diseno.md`).

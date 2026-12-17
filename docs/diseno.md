@@ -1,20 +1,189 @@
-# Diseño
+# Bread for Now: diseño del juego
 
-## Idea
+Última actualización: 17 de diciembre de 2026.
 
-Cada jugador tiene su propio negocio de buñuelos.
+## Visión
 
-## Lo que existe hoy
+Bread for Now es un tycoon de Roblox donde cada jugador recibe un terreno, monta su tienda de buñuelos y la expande hasta tener el local más grande y de mayor producción.
 
-- Al entrar, cada jugador recibe una copia del negocio en su propio lote,
-  con un color de tema y un letrero "Buñuelos de <nombre>".
-- La vitrina muestra tantos buñuelos como indique el atributo `Bunuelos`
-  del jugador (empieza en 12).
+El juego tiene tres pilares:
+
+- **Construir y decorar:** la tienda empieza vacía y el jugador la llena con piezas que producen y embellecen.
+- **Producir y vender:** los buñuelos se convierten en plata, y la plata paga la expansión.
+- **Defender y atacar:** más adelante, los jugadores pueden asaltar las tiendas de otros y deben proteger la suya.
+
+El estilo visual es Roblox low poly, no visual ia, simple y colorido, con identidad colombiana.
+
+## Loop principal
+
+El jugador produce buñuelos, los vende por plata y reinvierte esa plata en producir y vender más.
+
+1. Las freidoras producen buñuelos, que se acumulan en la bandeja o vitrina de la tienda.
+2. Llegan clientes, que se ven caminando hasta la tienda, y compran buñuelos. Cada venta da plata.
+3. Con la plata el jugador compra freidoras mejores, más mostrador, decoración o un local más grande.
+4. Más capacidad y más producción dan más ventas, y el ciclo continúa.
+
+## Economía
+
+La moneda de compra es la plata, y la plata sale de vender buñuelos, y esa decisión ya está tomada.
+
+| Recurso | Qué es | Para qué sirve |
+| --- | --- | --- |
+| Buñuelos | Lo que producen las freidoras | Se venden a los clientes; los que están expuestos se pueden robar en un raid |
+| Plata | Lo que se gana al vender | Comprar freidoras, locales, decoración y defensas |
+
+Hay dos líneas de mejora que se equilibran entre sí:
+
+- **Producción:** más freidoras y mejores.
+- **Ventas:** más clientes, más mostrador, mejor precio.
+
+Si solo se mejora una, la otra se vuelve el cuello de botella. Esa tensión es lo que da decisiones al jugador.
+
+La plata ya cobrada y las mejoras compradas nunca se pueden robar.
+
+Los números son grandes a propósito, con un estilo "brainrot": costos y ganancias en miles, millones y más, para que el jugador sienta que maneja mucha plata. Falta definir cómo se muestran.
+
+**Monetización con Robux**
+
+- Decoración exclusiva que solo se consigue con Robux.
+- Pases de producción.
+- Terrenos o locales más grandes.
+- Escudos de protección contra raids (ver Protecciones y balance).
+
+## Terreno y locales
+
+Cada jugador tiene su propio terreno, y dentro de él construye su local; comprar un local más grande es la meta principal de progreso.
+
+Cada tamaño de local deja más espacio para freidoras, mesas y decoración. Son seis tamaños, y todos son locales físicos con mesas, no carritos ni puestos. Los nombres y las dimensiones de cada uno están por definir.
+
+La meta final es tener el local más grande y con mayor producción de todos.
+
+Los jugadores pueden visitar el terreno de otros y ayudarles. Falta definir qué puede hacer un visitante.
+
+## Producción
+
+La freidora es el primer generador: el jugador la coloca donde quiera dentro de su lote y produce buñuelos de forma pasiva.
+
+Valores actuales del prototipo, que son provisionales:
+
+| Dato | Valor actual |
+| --- | --- |
+| Máximo de freidoras | 5 |
+| Producción por freidora | 1 buñuelo cada 5 segundos |
+| Costo | Gratis (todavía no hay plata) |
+| Colocación | Botón en pantalla, vista previa, **R** gira 45°, clic coloca |
+
+Con la economía de plata, la freidora pasará a costar y habrá versiones mejores. También falta poder recoger o mover una freidora ya colocada.
+
+## Decoración y ambiente
+
+El interior de la tienda empieza vacío, y la decoración da al jugador un motivo para gastar plata más allá de producir.
+
+- Las piezas decorativas suman **ambiente**, un multiplicador suave de clientes o de lo que pagan. Así decorar ayuda a ganar, y no es solo estética.
+- Para empezar basta con pocas piezas.
+- Algunas piezas pueden cumplir doble función como defensa en los raids (rejas, cámaras, perros), de modo que decorar y proteger sea lo mismo.
+
+Por definir: si el ambiente tiene un tope por tamaño de local y cómo se ve en el juego.
+
+## Raids y defensa
+
+Un jugador puede asaltar la tienda de otro para robarle buñuelos o sabotearla, y el dueño debe defenderla; el resultado puede dar pérdidas o ganancias a ambos. Se construye en la última fase.
+
+Los raids funcionan contra jugadores conectados y desconectados. Propuesta de orden: construir primero la versión contra desconectados, que es la más simple de balancear.
+
+**Reglas del robo**
+
+- Solo se roban los buñuelos expuestos en vitrina o bandeja. La plata cobrada y las mejoras compradas no.
+- Un tope por raid, por ejemplo entre 10% y 20% del stock expuesto (valor por probar).
+- El sabotaje es temporal: una freidora apagada unos minutos o clientes ahuyentados. Nunca se destruye una pieza que el jugador colocó.
+
+**Apuesta del atacante**
+
+- El atacante arriesga algo para atacar, como plata o "ganzúas".
+- Si gana, se lleva parte del stock expuesto del defensor.
+- Si falla, pierde lo apostado y eso pasa al defensor.
+
+**El raid como juego**
+
+Un minijuego corto: el atacante llega a la bandeja esquivando defensas antes de que suene la alarma.
+
+**Defensas**
+
+Son piezas del terreno: perros, rejas, cámaras, cerraduras, charcos de aceite caliente. El defensor recibe una notificación del ataque y un botón de venganza.
+
+## Protecciones y balance
+
+Sin protecciones, los jugadores grandes aplastan a los pequeños y la gente se va; estas reglas evitan que perder se sienta injusto.
+
+- **Escudo después de un ataque**, por ejemplo 30 minutos (valor por probar).
+- **Escudo para novatos** mientras aprenden el juego.
+- **Emparejamiento por tamaño de local:** un local pequeño no ataca a uno grande ni al revés.
+- **Enfriamiento** entre ataques al mismo jugador.
+- **Servidor autoritativo:** el servidor decide el resultado de cada robo y cada venta, y no confía en valores que envíe el cliente.
+
+El jugador puede comprar un **escudo** de protección contra raids, pagándolo con plata del juego o con Robux. Falta definir su duración y su precio.
+
+## Enganche y metas
+
+El juego necesita razones para volver y metas que no se agoten cuando el jugador llega al local máximo.
+
+- **Ver las tiendas de otros** y una tabla de los emporios más grandes, que es la meta final.
+- **Ganancias mientras el jugador está desconectado**, con un límite (estilo idle).
+- **Prestigio o "renacer"** más adelante, para tener metas después del local máximo.
+- **Venganza** tras un raid, como motivo extra para entrar.
+
+## Hoja de ruta
+
+La construcción va en cuatro fases, y los raids van al final porque dependen de las anteriores. El siguiente paso es la fase 1.
+
+1. **Base:** guardado de datos y que las freidoras se conserven al salir.
+2. **Economía:** plata, clientes NPC y costos de freidoras.
+3. **Expansión:** locales más grandes, decoración y ambiente.
+4. **Raids:** defensas del terreno, robo y sabotaje, escudos y balance.
+
+## Estado actual
+
+A 17 de diciembre de 2026 existen la tienda por jugador, el contador de buñuelos y la freidora, pero nada se guarda ni se vende todavía.
+
+**Ya existe**
+
+- Cada jugador recibe su propio modelo de tienda y un lote ("Parqueadero") al entrar, con un color de tema y un letrero "Buñuelos de <nombre>", y se borra al salir.
+- La vitrina muestra tantos buñuelos como indique el atributo `Bunuelos` del jugador (empieza en 12), y un contador en pantalla muestra el total.
 - El jugador aparece en la acera frente a su negocio.
+- Freidora low poly colocable (máximo 5, 1 buñuelo cada 5 segundos). Escrita pero **sin probar en el juego**.
+- Proyecto en GitHub con Script Sync hacia Roblox Studio. El prototipo ya está en la rama `main`.
+- La comunidad "Rolox Estudios" y el juego guardado como "Bread for Now", con Team Create activo.
 
-## Por definir
+**Falta**
 
-- Bucle principal: cómo se hacen, venden y cobran los buñuelos.
-- Economía: monedas, precios, mejoras.
-- Clientes (NPC u otros jugadores).
-- Guardado del progreso.
+- Guardado de datos (hoy la freidora no se conserva al salir).
+- Plata, clientes y ventas.
+- Más tipos de freidora, locales más grandes y decoración.
+- Recoger o mover piezas ya colocadas.
+- Defensas y raids.
+
+## Decisiones tomadas
+
+El 17 de diciembre de 2026 se acordaron estas decisiones de diseño (el detalle está en `docs/decisiones.md`).
+
+| Tema | Decisión |
+| --- | --- |
+| Moneda | Se venden los buñuelos por plata |
+| Clientes | NPCs que se ven caminando hasta la tienda |
+| Raids | Contra jugadores conectados y desconectados |
+| Terreno | Se puede visitar y ayudar en el terreno de otros |
+| Protección | Escudo que se compra con plata del juego o con Robux |
+| Locales | Seis tamaños, todos locales físicos con mesas |
+| Robux | Decoración exclusiva, pases de producción, terrenos o locales más grandes |
+| Números | Valores muy grandes, estilo "brainrot", para sentir mucha plata |
+
+## Preguntas abiertas
+
+Hay seis decisiones pendientes; marca cada una cuando quede resuelta y anota la respuesta en la sección que corresponda.
+
+- [ ] **Locales:** nombres y dimensiones de los seis tamaños.
+- [ ] **Balance:** costos de freidoras, precio por buñuelo, tope de robo y duración de escudos, con números grandes.
+- [ ] **Números grandes:** cómo se muestran en pantalla (por ejemplo abreviados).
+- [ ] **Visitantes:** qué puede hacer quien visita un terreno ajeno y cómo se evita el abuso.
+- [ ] **Raids en vivo:** reglas cuando el dueño está conectado, por ejemplo si puede defender en persona.
+- [ ] **Escudo y Robux:** duración y precio del escudo, y precios de los pases y de la decoración exclusiva.
