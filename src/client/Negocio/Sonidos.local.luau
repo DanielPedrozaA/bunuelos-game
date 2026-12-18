@@ -71,6 +71,13 @@ jugador:GetAttributeChangedSignal("Producidos"):Connect(function()
 	producidos = ahora
 end)
 jugador:GetAttributeChangedSignal("Etapa"):Connect(function() sonar("fanfarria", 2) end)
+-- objetivo cumplido (Objetivos.legacy.luau pasa al siguiente)
+local mision = jugador:GetAttribute("Mision")
+jugador:GetAttributeChangedSignal("Mision"):Connect(function()
+	local ahora = jugador:GetAttribute("Mision")
+	if mision and ahora ~= mision then sonar("fanfarria", 2) end
+	mision = ahora
+end)
 
 -- freír a mano: pop
 ProximityPromptService.PromptTriggered:Connect(function(boton)

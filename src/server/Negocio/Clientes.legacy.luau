@@ -370,9 +370,9 @@ local function traerCliente(jugador)
 	cuerpo.Parent = carpeta
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 
-	-- cuánto pide: con freidoras mejores llegan clientes con más hambre
-	local nivel = math.clamp(jugador:GetAttribute("NivelMax") or 1, 1, 5)
-	local pide = math.random(COMPRA_MIN, COMPRA_MAX) * (1 + (nivel - 1) * 2)
+	-- cuánto pide: más freidoras y mejores, clientes con más hambre (ver docs/progreso.md)
+	local suma = math.clamp(jugador:GetAttribute("SumaNiveles") or 1, 1, 25)
+	local pide = math.random(COMPRA_MIN, COMPRA_MAX) * (1 + (suma - 1) * 2)
 		* (jugador:GetAttribute("MultEtapa") or 1) -- cada etapa (renacer) vende x1000
 	local c = { cuerpo = cuerpo, humano = humano, raiz = raiz, cabeza = cuerpo:FindFirstChild("Head"), pide = pide }
 	table.insert(fila, c)

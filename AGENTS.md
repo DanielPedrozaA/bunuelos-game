@@ -14,7 +14,8 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
   esas carpetas no llega al juego.
 - Si Studio avisa de un conflicto de Script Sync, elige Keep Disk: manda lo
   que está en el repo.
-- Los scripts de `tools/` son Python para Blender (necesitan `bpy`).
+- Los scripts de `tools/` son Python para Blender (necesitan `bpy`), menos
+  `tools/simular_progreso.py`, que es Python normal y se puede correr.
   No los ejecutes sin preguntar: sobrescriben `art/blender/*.blend` y
   `art/export/negocio.fbx`.
 

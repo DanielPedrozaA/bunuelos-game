@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local COSTOS = { 5000, 60000, 750000 }
+local COSTOS = { 10000, 80000, 400000 } -- ver docs/progreso.md
 local MULT = { 1.5, 2, 3 }
 local NOMBRES = { "Banda transportadora", "Banda doble", "Banda turbo dorada" }
 -- dentro del local: colgada del techo sobre los hornos de la cocina, de izquierda
@@ -140,6 +140,7 @@ local comprar
 
 local function ponerBoton(jugador, cartel, nivel)
 	local costo = COSTOS[nivel + 1]
+	jugador:SetAttribute("CostoBanda", costo) -- Objetivos
 	if not costo then return end
 	local boton = Instance.new("ProximityPrompt")
 	boton.Name = "ComprarBanda"
@@ -209,6 +210,7 @@ comprar = function(jugador)
 	jugador:SetAttribute("Plata", plata - costo)
 	nivel += 1
 	jugador:SetAttribute("MultBanda", MULT[nivel])
+	jugador:SetAttribute("NivelBanda", nivel) -- Objetivos
 	local cartel = armar(e.modelo, e.base, nivel)
 	ponerBoton(jugador, cartel, nivel)
 	celebrar(e.modelo, nivel)
@@ -225,6 +227,7 @@ local function montar(jugador)
 	local datos = game:GetService("ServerStorage"):WaitForChild("CargarProgreso"):Invoke(jugador)
 	local nivel = math.clamp(math.floor(datos and tonumber(datos.banda) or 0), 0, #COSTOS)
 	jugador:SetAttribute("MultBanda", MULT[nivel] or 1)
+	jugador:SetAttribute("NivelBanda", nivel)
 	local cartel = armar(modelo, base, nivel)
 	ponerBoton(jugador, cartel, nivel)
 	estado[jugador] = { modelo = modelo, base = base }
@@ -235,6 +238,7 @@ game:GetService("ServerStorage"):WaitForChild("Renacio").Event:Connect(function(
 	local e = estado[jugador]
 	if not e or not e.modelo.Parent then return end
 	jugador:SetAttribute("MultBanda", 1)
+	jugador:SetAttribute("NivelBanda", 0)
 	local cartel = armar(e.modelo, e.base, 0)
 	ponerBoton(jugador, cartel, 0)
 end)

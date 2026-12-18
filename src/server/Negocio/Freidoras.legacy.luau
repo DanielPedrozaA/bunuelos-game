@@ -16,7 +16,8 @@ local Modelos = require(script.Parent:WaitForChild("ModelosFreidora"))
 local PRODUCCION = { 0, 2, 6, 15, 40 }
 local POR_TOQUE = { 3, 5, 8, 12, 20 } -- por tanda frita a mano (x2 si sale perfecta)
 -- precio para subir al nivel N+1 (índice = nivel actual)
-local COSTO_MEJORA = { 100, 600, 4000, 30000 }
+-- curva de progreso (docs/progreso.md): ~3 min 2ª freidora, ~10 min banda, ~30 min nivel 5, ~60 min 5ª freidora
+local COSTO_MEJORA = { 100, 700, 4000, 35000 }
 local PRIMERA_FRITURA = 6  -- la primera vez sale una tanda grande (momento "wow")
 local ESPERA_TOQUE = 0.25  -- segundos entre toques
 -- Freír a mano es un juego de tiempo: el primer toque echa la masa y una barra se
@@ -28,7 +29,7 @@ local QUEMA = 1.5
 local DORADA_DESDE, DORADA_HASTA = 0.6, 0.8
 -- precio de la freidora numero N; la primera la regala el tutorial (Inicio).
 -- Una freidora nueva sale en nivel 1 (a mano), así que conviene después de mejorar.
-local COSTOS = { 0, 500, 3000, 20000, 150000 }
+local COSTOS = { 0, 800, 5000, 25000, 120000 } -- ver docs/progreso.md
 
 local plantilla = Modelos.armar(1)
 plantilla.Parent = ReplicatedStorage -- el cliente la usa para la vista previa
@@ -223,6 +224,9 @@ local function actualizarNivelMax(jugador, carpeta)
 		maximo = math.max(maximo, f:GetAttribute("Nivel") or 1)
 	end
 	jugador:SetAttribute("NivelMax", maximo) -- lo escucha Inicio (paso: mejorar)
+	local suma = 0
+	for _, f in carpeta:GetChildren() do suma += f:GetAttribute("Nivel") or 1 end
+	jugador:SetAttribute("SumaNiveles", suma) -- Clientes: más cocina, clientes con más hambre
 	local barata = nil
 	for _, f in carpeta:GetChildren() do
 		local c = COSTO_MEJORA[f:GetAttribute("Nivel") or 1]
@@ -277,6 +281,7 @@ local function ponerFreidora(jugador, carpeta, destino, nivel, puesto)
 
 	-- mejorar: botón con el precio y una flecha verde que salta cuando alcanza la plata
 	local costo = COSTO_MEJORA[nivel]
+	freidora:SetAttribute("CostoMejora", costo) -- Objetivos
 	if costo then
 		local subir = Instance.new("ProximityPrompt")
 		subir.Name = "Mejorar"
