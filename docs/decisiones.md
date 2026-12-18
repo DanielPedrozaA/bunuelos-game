@@ -83,3 +83,7 @@ Atender clientes a mano se siente aburrido: los clientes compran solos, también
 ## 2026-12-18: renacer solo después de la fábrica gigante, con servidores de OG
 
 El renacer sale del camino principal: solo se abre después de la fábrica gigante, así no choca con la mudanza (tus cosas no se borran mientras subes de local). Al renacer, el jugador pasa a servidores donde solo están los que también renacieron (los "OG", los capos), para presumir y competir entre iguales.
+
+## 2026-12-18: el buñuelo dragón no entra; el primer diseño es para aprender el proceso
+
+El diseño del buñuelo dragón legendario no fue aprobado por la gente, así que no entra al catálogo. Se busca otro diseño cuyo objetivo es dejar probado y documentado el proceso de hacer un buñuelo (ficha, modelo en Blender, exportación, importación, pruebas), empezando por uno común barato y luego uno raro con brillo. El catálogo será de 50 diseños en 7 rarezas (12, 10, 8, 6, 6, 6 y 2); las probabilidades y valores son provisionales. Motivo: el dragón (12.898 triángulos, 49 huesos) no escala a 50 diseños en celulares baratos. Detalle en `docs/desarrollo-bunuelos.md`.
