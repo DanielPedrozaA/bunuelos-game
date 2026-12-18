@@ -146,6 +146,50 @@ Sin protecciones, los jugadores grandes aplastan a los pequeños y la gente se v
 
 El jugador puede comprar un **escudo** de protección contra raids, pagándolo con plata del juego o con Robux. Falta definir su duración y su precio.
 
+## Hiperproducción: etapas sin fin
+
+Decidido el 18 de diciembre de 2026. El chiste del juego es la **hiperproducción**:
+pasar de una paila de barro a una máquina gigante que escupe millones de buñuelos,
+y que siempre haya algo más grande. Todo crecimiento tiene que **verse en el mundo**,
+no solo en un número.
+
+**Etapas.** Cada etapa cambia el lote entero, no solo una pieza. Los 5 niveles de
+freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
+
+| Etapa | Nombre | Cómo se ve | Producción (orden) |
+| --- | --- | --- | --- |
+| 1 | El puesto | Paila de barro → mega freidora dorada; vitrinas 1 a 5 | decenas por segundo |
+| 2 | Panadería | Máquinas y bandas transportadoras que cruzan el lote | miles |
+| 3 | Fábrica | Líneas de producción, tubos y silos de masa | millones |
+| 4 | Mega fábrica | Volcán de aceite, chimeneas que escupen buñuelos | miles de millones |
+| 5+ | Ciudad buñuelo, luego el espacio | Edificios, cohetes, planetas de buñuelo | sin tope |
+
+- Cada etapa multiplica la producción por ~1.000 y los números se muestran como
+  12,3K · 4,56M · 7B · 1,2T · 3Qa · 9Qi.
+- **Renacer** abre la siguiente etapa (un edificio o zona nueva), no es solo un
+  multiplicador. Así el juego no se acaba.
+- Etapa 1 se termina en ~15 minutos; los saltos entre niveles van más o menos a
+  1, 5, 15 y 45 minutos (la primera mejora siempre en menos de 2).
+- No se explica en el tutorial: las etapas siguientes se ven de lejos o con "?".
+
+**Lo que ya está en el juego**
+
+- **Montaña de buñuelos** (`src/server/Negocio/Montana.legacy.luau`): una pila en
+  el parqueadero que crece con los buñuelos guardados. Uno por uno al principio,
+  luego crece con el logaritmo y los buñuelos se agrandan; tope de 220 piezas para
+  que vaya bien en Android barato. Encima, el número en grande.
+- **Metas de producción**: al pasar 100, 1K, 10K, 100K... buñuelos fritos (atributo
+  `Producidos`) cae un buñuelo gigante del cielo sobre la montaña, llueven buñuelos,
+  confeti, letrero "¡1K BUÑUELOS FRITOS!" y premio en plata igual a la meta.
+- **Celebración al comprar freidora**: rebote, chispas, confeti, destello y letrero.
+
+**Siguiente**
+
+- Modelos de las etapas 2 a 4 (empezar por la banda transportadora: buñuelos que
+  viajan de la freidora a la montaña).
+- Renacer y la primera zona nueva.
+- Colores más vivos en los niveles 2 a 4 de freidora y vitrina (hoy son grises).
+
 ## Enganche y metas
 
 El juego necesita razones para volver y metas que no se agoten cuando el jugador llega al local máximo.
@@ -206,7 +250,7 @@ Hay seis decisiones pendientes; marca cada una cuando quede resuelta y anota la 
 
 - [ ] **Locales:** nombres y dimensiones de los seis tamaños.
 - [ ] **Balance:** costos de freidoras, precio por buñuelo, tope de robo y duración de escudos, con números grandes.
-- [ ] **Números grandes:** cómo se muestran en pantalla (por ejemplo abreviados).
+- [x] **Números grandes:** abreviados con coma decimal: 12,3K · 4,56M · 7B · 1,2T · 3Qa · 9Qi (desde 10.000).
 - [ ] **Visitantes:** qué puede hacer quien visita un terreno ajeno y cómo se evita el abuso.
 - [ ] **Raids en vivo:** reglas cuando el dueño está conectado, por ejemplo si puede defender en persona.
 - [ ] **Escudo y Robux:** duración y precio del escudo, y precios de los pases y de la decoración exclusiva.

@@ -278,7 +278,6 @@ local CONFETI = ColorSequence.new({
 local function letrero(adornee, texto, color, alto, tam)
 	local b = Instance.new("BillboardGui")
 	b.Adornee = adornee
-	b.AlwaysOnTop = true
 	b.Size = UDim2.fromOffset(tam.X, tam.Y)
 	b.StudsOffsetWorldSpace = Vector3.new(0, alto, 0)
 	b.LightInfluence = 0
