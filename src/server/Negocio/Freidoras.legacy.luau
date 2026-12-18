@@ -30,6 +30,31 @@ local colocar = Instance.new("RemoteEvent")
 colocar.Name = "ColocarFreidora"
 colocar.Parent = ReplicatedStorage
 
+-- Las freidoras van en la cocina, detrás del mostrador, en puestos fijos (todo
+-- pasa dentro del local). Posiciones relativas a Piso__base: x a lo largo de la
+-- cocina, z hacia la pared del fondo; el frente de la freidora mira al mostrador.
+local PUESTOS = { -1, -8, 6, -15, 13 }
+local Z_COCINA = 11.4
+local ESCALA = 0.9 -- un poco más chicas para que quepan y quede pasillo
+
+local function puestoCocina(negocio, i)
+	local piso = negocio:FindFirstChild("Piso__base", true)
+	if not piso or not PUESTOS[i] then return nil end
+	return piso.CFrame * CFrame.new(PUESTOS[i], piso.Size.Y / 2, Z_COCINA)
+end
+
+local function puestoLibre(carpeta)
+	local usados = {}
+	for _, f in carpeta:GetChildren() do
+		local p = f:GetAttribute("Puesto")
+		if p then usados[p] = true end
+	end
+	for i = 1, #PUESTOS do
+		if not usados[i] then return i end
+	end
+	return nil
+end
+
 local function negocioDe(jugador)
 	return workspace:FindFirstChild("Negocio_" .. jugador.UserId)
 end
@@ -44,30 +69,6 @@ local function carpetaDe(negocio)
 	return carpeta
 end
 
--- el lote es el area que cubre el parqueadero del jugador
-local function dentroDelLote(negocio, posicion)
-	local lote = negocio:FindFirstChild("Parqueadero")
-	if not lote then return false end
-	local p = lote:GetPivot():PointToObjectSpace(posicion)
-	return math.abs(p.X) <= lote.Size.X / 2 - 2 and math.abs(p.Z) <= lote.Size.Z / 2 - 2
-end
-
--- superficies donde se puede apoyar una freidora: asfalto, piso del local y acera
-local function suelos(negocio)
-	local lista = {}
-	for _, parte in negocio:GetDescendants() do
-		if parte:IsA("BasePart") and (parte.Name:find("^Asfalto__") or parte.Name == "Piso__base"
-			or parte.Name:find("^Anden__")) then
-			table.insert(lista, parte)
-		end
-	end
-	return lista
-end
-
--- caja (fuera del workspace) con el espacio que ocupa una freidora
-local espacio = Instance.new("Part")
-espacio.Anchored = true
-espacio.Size = Vector3.new(5, 5, 3.6)
 
 -- el aceite turbo (regalo del tutorial) duplica lo que se frie mientras dure
 local function multiplicador(jugador)
@@ -153,10 +154,12 @@ end
 local mejorar -- se define más abajo (usa la celebración)
 
 -- arma una freidora en "destino" dentro de la carpeta del negocio, sin validar ni cobrar
-local function ponerFreidora(jugador, carpeta, destino, nivel)
+local function ponerFreidora(jugador, carpeta, destino, nivel, puesto)
 	nivel = nivel or 1
 	local freidora = Modelos.armar(nivel)
+	freidora:ScaleTo(ESCALA)
 	freidora:PivotTo(destino)
+	freidora:SetAttribute("Puesto", puesto)
 	local aceite = freidora:FindFirstChild("Aceite")
 	local humo = Instance.new("ParticleEmitter")
 	humo.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -260,15 +263,10 @@ inicial.OnInvoke = function(jugador)
 	if not negocio then return nil end
 	local carpeta = carpetaDe(negocio)
 	if #carpeta:GetChildren() > 0 then return carpeta:GetChildren()[1] end
-	local acera = negocio:FindFirstChild("Anden__acera", true)
-	if not acera then return nil end
-	-- a lo largo de la acera, a unos pasos del punto donde aparece el jugador
-	local eje = acera.Size.X >= acera.Size.Z and acera.CFrame.RightVector or acera.CFrame.LookVector
-	local largo = math.max(acera.Size.X, acera.Size.Z)
-	local paso = math.max(3, math.min(8, largo / 2 - 3))
-	local pos = acera.Position + eje * paso + Vector3.new(0, acera.Size.Y / 2, 0)
-	local hacia = Vector3.new(acera.Position.X, pos.Y, acera.Position.Z) -- el frente mira al jugador
-	return ponerFreidora(jugador, carpeta, CFrame.lookAt(pos, hacia))
+	local destino = puestoCocina(negocio, 1)
+	if not destino then return nil end
+	local f = ponerFreidora(jugador, carpeta, destino, 1, 1)
+	return f
 end
 
 
@@ -414,55 +412,31 @@ mejorar = function(jugador, freidora)
 	jugador:SetAttribute("Plata", plata - costo)
 	local carpeta = freidora.Parent
 	local donde = freidora:GetPivot()
+	local puesto = freidora:GetAttribute("Puesto")
 	freidora:Destroy()
-	local nueva = ponerFreidora(jugador, carpeta, donde, nivel + 1)
+	local nueva = ponerFreidora(jugador, carpeta, donde, nivel + 1, puesto)
 	celebrar(nueva, `¡NIVEL {nivel + 1}! {Modelos.NOMBRES[nivel + 1]}`, queGana(nivel + 1))
 end
 
 local ultimo = {}
 
-colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
-	if typeof(posicion) ~= "Vector3" or typeof(giro) ~= "number" then return end
-	if posicion ~= posicion or giro ~= giro or math.abs(giro) > 360 then return end
+-- comprar otra freidora: va sola al siguiente puesto libre de la cocina
+colocar.OnServerEvent:Connect(function(jugador)
 	if os.clock() - (ultimo[jugador] or 0) < 0.5 then return end
 	ultimo[jugador] = os.clock()
-
 	local negocio = negocioDe(jugador)
-	if not negocio or not dentroDelLote(negocio, posicion) then return end
+	if not negocio then return end
 	local carpeta = carpetaDe(negocio)
 	local n = #carpeta:GetChildren()
 	if n >= MAXIMO then return end
 	local costo = COSTOS[n + 1] or math.huge
 	local plata = jugador:GetAttribute("Plata")
 	if typeof(plata) ~= "number" or plata < costo then return end
-
-	local ignorar = {}
-	for _, otro in Players:GetPlayers() do
-		if otro.Character then table.insert(ignorar, otro.Character) end
-	end
-	-- solo cuenta el suelo permitido (asi no queda en el techo ni encima de una mesa)
-	local rayo = RaycastParams.new()
-	rayo.FilterType = Enum.RaycastFilterType.Include
-	rayo.FilterDescendantsInstances = suelos(negocio)
-	local suelo = workspace:Raycast(posicion + Vector3.new(0, 1, 0), Vector3.new(0, -4, 0), rayo)
-	if not suelo or suelo.Normal.Y < 0.9 then return end
-
-	local destino = CFrame.new(suelo.Position) * CFrame.Angles(0, math.rad(giro), 0)
-	-- no encima de paredes, muebles, islas ni otra freidora; las lineas pintadas no estorban.
-	-- GetPartsInPart usa la forma real: con cajas envolventes, mallas grandes como
-	-- Oscuro__marcos (todos los marcos de ventana en una pieza) tapan el local entero
-	local choques = OverlapParams.new()
-	choques.FilterType = Enum.RaycastFilterType.Exclude
-	choques.FilterDescendantsInstances = ignorar
-	espacio.CFrame = destino * CFrame.new(0, 2.8, 0)
-	for _, parte in workspace:GetPartsInPart(espacio, choques) do
-		if parte.CanCollide or (parte:IsDescendantOf(negocio) and not parte.Name:find("^Linea__")) then
-			return
-		end
-	end
-
+	local puesto = puestoLibre(carpeta)
+	local destino = puesto and puestoCocina(negocio, puesto)
+	if not destino then return end
 	jugador:SetAttribute("Plata", plata - costo)
-	local freidora = ponerFreidora(jugador, carpeta, destino, 1)
+	local freidora = ponerFreidora(jugador, carpeta, destino, 1, puesto)
 	celebrar(freidora, `¡FREIDORA {n + 1}!`, queGana(1))
 end)
 
@@ -471,16 +445,20 @@ local function restaurar(jugador)
 	local datos = ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador)
 	if not datos or typeof(datos.freidoras) ~= "table" then return end
 	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
-	local lote = negocio and negocio:WaitForChild("Parqueadero", 10)
-	if not lote then return end
+	if not negocio then return end
+	negocio:WaitForChild("Negocio", 10)
 	local carpeta = carpetaDe(negocio)
-	local origen = lote:GetPivot()
 	for i, f in datos.freidoras do
 		if i > MAXIMO then break end
-		local x, y, z, g = tonumber(f.x), tonumber(f.y), tonumber(f.z), tonumber(f.g)
-		if x and y and z and g then
-			local destino = origen * CFrame.new(x, y, z) * CFrame.Angles(0, g, 0)
-			ponerFreidora(jugador, carpeta, destino, math.clamp(math.floor(tonumber(f.n) or 1), 1, Modelos.MAXIMO))
+		local puesto = math.floor(tonumber(f.p) or 0)
+		local ocupado = false
+		for _, otra in carpeta:GetChildren() do
+			if otra:GetAttribute("Puesto") == puesto then ocupado = true end
+		end
+		if not PUESTOS[puesto] or ocupado then puesto = puestoLibre(carpeta) end
+		local destino = puesto and puestoCocina(negocio, puesto)
+		if destino then
+			ponerFreidora(jugador, carpeta, destino, math.clamp(math.floor(tonumber(f.n) or 1), 1, Modelos.MAXIMO), puesto)
 		end
 	end
 end

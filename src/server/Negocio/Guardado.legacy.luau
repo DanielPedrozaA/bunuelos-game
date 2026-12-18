@@ -106,6 +106,7 @@ local function foto(jugador)
 				z = math.floor(rel.Z * 100) / 100,
 				g = math.floor(giro * 1000) / 1000,
 				n = f:GetAttribute("Nivel") or 1,
+				p = f:GetAttribute("Puesto"),
 			})
 		end
 	end
