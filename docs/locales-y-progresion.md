@@ -14,7 +14,9 @@ además se siente chico y apretado.
 ## La idea en una frase
 
 **Tu negocio crece mudándose a un local cada vez más grande, y llevas tus cosas
-contigo.** El local es la meta grande que siempre se ve; dentro de cada local
+contigo.** El tema es la panadería colombiana: se empieza en una panadería de
+barrio y se termina en una cadena gigante, inspirada en las panaderías famosas
+del país (como Pan Pa' Ya) pero con nombre y marca propios. El local es la meta grande que siempre se ve; dentro de cada local
 hay muchas mejoras chicas que llevan hasta la siguiente mudanza.
 
 Funciona como el ayuntamiento de Clash of Clans: **el local pone el tope** de
@@ -22,13 +24,35 @@ cuántas piezas caben y hasta qué nivel se pueden mejorar. Así hay un solo
 camino claro: mejorar todo lo que el local permite → mudarse → se abren más
 espacios y más niveles.
 
+## Historia de origen
+
+Tu abuelo (o tu tío) te deja su vieja panadería de barrio, que se estaba
+quebrando. Tú la revives y la conviertes en la cadena de panaderías más grande
+del mundo Roblox. Es nuestra propia "historia de cómo empezó" una panadería
+famosa colombiana, con nombre y marca inventados.
+
+Se cuenta casi sin texto y **sin intro que haga esperar** (regla del primer
+minuto: en 10 segundos el jugador ya está friendo):
+
+- El jugador aparece frente a la panadería vieja: letrero caído y despintado,
+  telarañas, una sola paila sucia que brilla.
+- En la pared hay una foto del abuelo con bigote y delantal. Cuando el jugador
+  fríe la primera tanda, la foto le guiña el ojo y aparece un pulgar arriba.
+- Las primeras mejoras **arreglan la panadería** antes de agrandarla: el
+  letrero se vuelve a colgar, se van las telarañas, la cortina se pinta. Cada
+  arreglo se ve al instante.
+- En cada mudanza la foto del abuelo viaja con el jugador y aparece en el local
+  nuevo, cada vez en un marco más lujoso. En la fábrica gigante es una estatua.
+- Nombre propio de la panadería por definir (ver preguntas abiertas). Mientras
+  tanto, el letrero dice "Buñuelos de <nombre del jugador>", como hoy.
+
 ## La escalera de locales
 
 | # | Local | Cómo se ve | Generador nuevo | Topes | Mudanza (plata) | Llega a los (aprox.) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Carrito** | Carrito de buñuelos en la acera, sombrilla, 2 butacos | Paila (freidora nv 1-2) | 2 freidoras, 1 vitrina, 2 asientos | inicio | 0 min |
-| 2 | **Local pequeño** | Local esquinero con cortina metálica, letrero, 2 mesas | Freidora nv 3, caja y cajero | 4 freidoras, 4 mesas | 5K | 8-10 min |
-| 3 | **Local grande** | Dos pisos con terraza, vitrina larga, luces | Freidora nv 4-5, banda | 8 freidoras, 10 mesas, decoración | 150K | 35-45 min |
+| 1 | **Panadería de barrio** | Panaderia esquinera colombiana: cortina metálica, letrero pintado a mano, vitrina con buñuelos y pandebonos, 2 mesitas | Paila (freidora nv 1-2) | 2 freidoras, 1 vitrina, 2 mesitas | inicio | 0 min |
+| 2 | **Panadería con cafetería** | Más ancha, mostrador largo, tinto y avena, 4 mesas | Freidora nv 3, caja y cajero | 4 freidoras, 4 mesas | 5K | 8-10 min |
+| 3 | **Panadería grande** | Dos pisos con terraza, vitrina larga, luces, estilo de cadena famosa con marca propia | Freidora nv 4-5, banda | 8 freidoras, 10 mesas, decoración | 150K | 35-45 min |
 | 4 | **Cocina con máquinas** | Panadería industrial con ventanal: se ve la producción desde la calle | Amasadora, horno rotativo, bandas largas | 6 máquinas, 16 mesas | 5M | 2-3 h (día 1-2) |
 | 5 | **Fábrica gigante** | Nave enorme con silos, chimeneas que escupen buñuelos, máquinas gigantes | Máquinas gigantes (volcán de aceite, buñuelera de 3 pisos) | Sin tope práctico (tope técnico para Android) | 500M | día 3+ |
 
@@ -82,9 +106,9 @@ muchas mejoras chicas y seguidas.
 
 | Local | Producción | Ventas | Vida y decoración |
 | --- | --- | --- | --- |
-| Carrito | Paila nv 1→2, 2ª paila | Bandeja → vitrina nv 2 | Sombrilla, butacos |
-| Local pequeño | Freidoras nv 3, hasta 4 freidoras | Vitrina nv 3, caja, cajero | Mesas, cuadros, plantas, letrero |
-| Local grande | Freidoras nv 4-5, banda nv 1-3 | Vitrina nv 4-5, mesero | Terraza, luces, nevera, café y avena |
+| Panadería de barrio | Paila nv 1→2, 2ª paila | Bandeja → vitrina nv 2 | Letrero, mesitas, pandebonos en la vitrina |
+| Panadería con cafetería | Freidoras nv 3, hasta 4 freidoras | Vitrina nv 3, caja, cajero | Mesas, cuadros, plantas, letrero |
+| Panadería grande | Freidoras nv 4-5, banda nv 1-3 | Vitrina nv 4-5, mesero | Terraza, luces, nevera, café y avena |
 | Cocina con máquinas | Amasadora → horno rotativo → línea con banda | Mostrador largo, 2 cajas | Ventanal, uniformes, empleados por nivel |
 | Fábrica gigante | Máquinas gigantes, silos, volcán de aceite | Camiones que despachan | Chimeneas, luces, montaña enorme |
 
@@ -151,9 +175,10 @@ El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
 
 ## Qué cambia frente a lo decidido
 
-- **Reemplaza** la decisión del 17 de diciembre "seis tamaños, todos locales
-  físicos, no carritos": ahora el primer local es un carrito y son cinco
-  locales más el juego sin fin.
+- **Ajusta** la decisión del 17 de diciembre "seis tamaños, todos locales
+  físicos, no carritos": sigue sin carrito (el jugador empieza en una
+  panadería de barrio), pero ahora son cinco locales a los que se muda, más
+  el juego sin fin.
 - **Las etapas de `docs/diseno.md`** (puesto, panadería, fábrica...) pasan a
   ser locales de verdad, con edificio propio, y se llega mudándose, no
   renaciendo.
@@ -166,6 +191,9 @@ El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
 - [ ] **Nombre del local 5.** "Pampaya Mall" suena a Pan Pa' Ya, que es una
       marca real; propongo un nombre propio ("Mega Buñuelería", "Buñuelandia")
       y usar Pan Pa' Ya solo como inspiración visual.
+- [ ] **Nombre de la panadería del abuelo** y de la cadena final, propios
+      (no Pan Pa' Ya). Ideas: "Panadería El Abuelo", "Buñuelos Don Pacho",
+      "Pan Pa' Todos". ¿Abuelo o tío?
 - [ ] **Renacer:** ¿solo después de la fábrica, o se quita? ¿Qué se conserva?
 - [ ] **¿Un terreno que crece o lotes separados?** Un solo lote que se agranda
       es más simple de programar; lotes separados permiten ver el local viejo.
@@ -174,13 +202,13 @@ El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
 - [ ] **Robux:** ¿se puede pagar para mudarse antes? Riesgo de que se sienta
       obligatorio; propongo que no.
 - [ ] **Modelos:** cinco edificios en Blender, con presupuesto de triángulos
-      para Android barato. ¿Cuál se modela primero? Propongo carrito y local
-      pequeño, que son los primeros 40 minutos.
+      para Android barato. ¿Cuál se modela primero? Propongo la panadería de
+      barrio y la de cafetería, que son los primeros 40 minutos.
 - [ ] **Precios de mudanza** y cuántas compras por local: simular y probar.
 
 ## Orden sugerido para construir
 
-1. Carrito y local pequeño con la mudanza (lo que ve el 100% de los jugadores).
+1. Panadería de barrio y panadería con cafetería, con la mudanza (lo que ve el 100% de los jugadores).
 2. Modo decorar con cuadrícula y plano por defecto.
 3. Animaciones en reposo de las piezas que ya existen.
 4. Libro simplificado a 3 pestañas y botón Mejorar en el mundo.
