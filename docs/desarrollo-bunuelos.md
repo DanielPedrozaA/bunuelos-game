@@ -35,9 +35,11 @@ cada cosa). Reglas de rendimiento y seguridad: `../AGENTS.md`.
 - La probabilidad de cada diseño es la de su rareza dividida entre los
   diseños de esa rareza. Así agregar o quitar un diseño no obliga a rehacer
   la tabla a mano.
-- `docs/diseno.md` hoy lista seis rarezas (común, dorado, arcoíris, épico,
-  legendario, mítico). Esta tabla agrega poco común y OG. **Pendiente de
-  decidir** y de unificar en `docs/diseno.md`.
+- Las siete rarezas quedaron **decididas el 18 de diciembre de 2026**:
+  Común, Poco común, Raro, Épico, Legendario, Mítico y OG (Common, Uncommon,
+  Rare, Epic, Legendary, Mythical, OG), y `docs/diseno.md` ya las usa. El color
+  de la rareza es aparte del color del buñuelo (el dragón era verde y
+  Legendario).
 - La freidora de nivel bajo debe sacar casi solo comunes y la de nivel alto
   puede sacar las raras (`docs/diseno.md`): los pesos dependen del nivel de la
   freidora, no son una tabla única.

@@ -30,7 +30,7 @@ mudarse → hay más espacio para más y mejores.
 
 ## Historia de origen
 
-Tu abuelo (o tu tío) te deja su vieja panadería de barrio, que se estaba
+Tu abuelo te deja su vieja panadería de barrio, que se estaba
 quebrando. Tú la revives y la conviertes en la cadena de panaderías más grande
 del mundo Roblox. Es nuestra propia "historia de cómo empezó" una panadería
 famosa colombiana, con nombre y marca inventados.
@@ -235,7 +235,8 @@ El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
       y usar Pan Pa' Ya solo como inspiración visual.
 - [ ] **Nombre de la panadería del abuelo** y de la cadena final, propios
       (no Pan Pa' Ya). Ideas: "Panadería El Abuelo", "Buñuelos Don Pacho",
-      "Pan Pa' Todos". ¿Abuelo o tío?
+      "Pan Pa' Todos". (El que la deja es el abuelo: decidido el 18 de
+      diciembre de 2026.)
 - [ ] **Logo y colores propios** de la panadería: que recuerde a una panadería
       colombiana famosa sin copiar su logo ni sus colores exactos.
 - [ ] **Renacer:** ¿solo después de la fábrica, o se quita? ¿Qué se conserva?

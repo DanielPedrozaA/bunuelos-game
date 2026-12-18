@@ -91,3 +91,15 @@ El diseño del buñuelo dragón legendario no fue aprobado por la gente, así qu
 ## 2026-12-18: cada nivel de máquina se compra aparte, sin tope de cantidad
 
 Una máquina no se mejora en el lugar: la de nivel 1 es un objeto distinto a la de nivel 2, y para tener la de nivel 2 se compra aparte. Lo comprado va a un inventario del que el jugador pone y quita piezas cuando quiera; solo las máquinas puestas en el local generan buñuelos. Tampoco hay tope de cuántas máquinas se pueden tener; el límite es que quepan en el local (y el tope técnico de Android). Reemplaza las mejoras en el lugar al estilo Clash of Clans y los topes de piezas por local. Impacto en código y hoja de balance en `docs/balance.md`.
+
+## 2026-12-18: siete rarezas, y el color de la rareza es aparte del color del buñuelo
+
+Las rarezas son Común, Poco común, Raro, Épico, Legendario, Mítico y OG (Common, Uncommon, Rare, Epic, Legendary, Mythical, OG). El color de la rareza (letrero, borde, brillo) no depende del color del buñuelo: el dragón era verde y Legendario. Reemplaza la lista de seis rarezas (común, dorado, arcoíris...) de `docs/diseno.md`.
+
+## 2026-12-18: las máquinas solo mejoran producción y velocidad
+
+Una máquina nunca cambia de nivel. Lo único que se le puede mejorar es producir más buñuelos y producir más rápido. Complementa la decisión de que cada nivel se compra aparte con inventario. El código todavía no lo hace.
+
+## 2026-12-18: la panadería la hereda el abuelo; el estilo es "Juguete de panadería"
+
+El que deja la panadería es el abuelo (no el tío). El estilo visual de las piezas de Blender se llama "Juguete de panadería" (ver `docs/diseno.md`).

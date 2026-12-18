@@ -75,7 +75,7 @@ MVP con niños.**
       atuendo, libro, banda, renacer. Anotar bugs.
 - [ ] Medir FPS y temperatura en el Android viejo (`docs/pruebas-android.md`).
 - [ ] Decidir los choques del punto 6.
-- [ ] Cambiar el código a "cada nivel se compra aparte, sin tope" (ver `docs/balance.md`).
+- [ ] Cambiar el código a "cada nivel se compra aparte, con inventario; la única mejora de una máquina es producir más y más rápido" (ver `docs/balance.md`). En pausa hasta que Iguana lo pida.
 
 ## Fase 1: MVP para probar con niños (2 a 3 semanas)
 
@@ -90,8 +90,9 @@ Solo esto:
   lugar. Sin tope de cantidad, solo el espacio.
 - **Clientes que compran solos** en la vitrina; el cajero llega temprano y es **tu primo**, que viene a ayudarte con la panadería del abuelo.
   No hay que atender a mano: les pareció aburrido ("meh").
-- **Rarezas básicas:** común, dorado y arcoíris. Saltan de la freidora y hay
-  que ir a recogerlos; valen mucho más y se exhiben en la vitrina. *Les gusta, pero falta pensarlo más: cómo salen, cuánto valen y cómo se ven (por definir antes de construir).*
+- **Rarezas básicas:** de las siete rarezas (Común, Poco común, Raro, Épico,
+  Legendario, Mítico, OG) entran primero Común, Poco común y Raro, cada una
+  con su color. Saltan de la freidora y hay que ir a recogerlos; valen mucho más y se exhiben en la vitrina. *Les gusta, pero falta pensarlo más: cómo salen, cuánto valen y cómo se ven (por definir antes de construir).*
 - **Montaña, metas y celebraciones** (ya existen).
 - **Ganancias sin conexión** con pantalla "Mientras no estabas".
 - **Libro de 3 pestañas** (Comprar, Inventario, Metas): cada nivel de máquina es una compra aparte.
@@ -110,7 +111,7 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 - **Mariposas amarillas** sutiles: si atrapas una, la próxima tanda sale con
   mutación mariposa.
 - **Buñuelopedia:** colección de rarezas con premio por completarla.
-- Rarezas épica, legendaria y mítica según el nivel de freidora.
+- Rarezas Épico, Legendario, Mítico y OG según el nivel de freidora.
 - Música: cumbia que suena por momentos en el juego (no todo el tiempo), y más fuerte cuando llega la chiva. Sonidos de fritura.
 - Animaciones en reposo de todas las piezas.
 - Tercer local: panadería grande.
@@ -160,4 +161,5 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 - [x] Atender a mano: no. Les parece aburrido; los clientes compran solos, también en la chiva.
 - [x] ¿Se puede robar plata, o solo buñuelos expuestos? Ambos, con tope por robo y con escudos para que no sea injusto.
 - [x] Renacer: sí, solo después de la fábrica gigante. Al renacer pasas a servidores con otros jugadores que también renacieron (los "OG", los capos).
+- [x] ¿Abuelo o tío? Abuelo.
 - [ ] Nombre y logo de la panadería.

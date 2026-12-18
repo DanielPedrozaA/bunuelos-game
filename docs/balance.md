@@ -48,7 +48,10 @@ cantidad comprada, solo el espacio del local. Impacto:
 - `Balance.luau`, `Freidoras.Maximo` (5): el tope de cantidad desaparece. Hay
   que decidir el tope técnico para Android o el espacio por local.
 - `Freidoras.CostoMejora` (100, 700, 4.000, 35.000) deja de ser "pasar de N a
-  N+1" y pasa a ser el **precio de comprar** la freidora de cada nivel. Hoy
+  N+1". La única mejora que queda en una máquina es **producir más** y
+  **producir más rápido** (pasos, efecto y costo por decidir; se agregan a
+  `Balance.luau`). El **precio de comprar** la freidora de cada nivel sale de
+  una tabla nueva. Hoy
   `Costos` (800, 5.000, 25.000, 120.000) es el precio de la 1ª, 2ª, 3ª... y
   sube por cantidad: hay que unificar en una tabla de precio por nivel.
 - `Freidoras.legacy.luau`: se quita el botón Mejorar y `MejorarFreidora`, y la
@@ -60,6 +63,8 @@ cantidad comprada, solo el espacio del local. Impacto:
   están puestas y dónde. `Freidoras.legacy.luau`: la producción, `NivelMax`,
   `SumaNiveles` y los clientes cuentan solo las máquinas puestas, no las del
   inventario.
+- Rarezas (siete, con sus probabilidades de `docs/desarrollo-bunuelos.md`):
+  van a `Balance.luau` cuando se construyan.
 - Simulador (`tools/simular_progreso.py`) y curva (`docs/progreso.md`): se
   rehacen con la compra de cada nivel.
 - La hoja de balance (https://claude.ai/artifact/SiKiqvJqRCKkeWRn2JPyKW) tiene
