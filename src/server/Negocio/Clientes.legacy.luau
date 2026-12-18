@@ -11,7 +11,7 @@ local COMPRA_MIN, COMPRA_MAX = 1, 3
 local CADA = 6               -- segundos entre clientes
 local MAX_ACTIVOS = 2        -- clientes a la vez por negocio al empezar (sube con el nivel, tope 4)
 local PROB_AMIGO = 0.6       -- probabilidad de que el cliente sea un amigo del jugador
-local VIDA_MAXIMA = 45       -- segundos; si se enreda en el camino, desaparece
+local VIDA_MAXIMA = 60       -- segundos; si se enreda en el camino, desaparece
 
 -- lo que dicen al pedir y al recibir (cortito, para que un niño lo lea de un vistazo)
 local PIDEN = { "¡%d, porfa!", "¡Quiero %d!", "¡%d calientitos!", "¡Deme %d!" }
@@ -187,6 +187,105 @@ local function celebrarCompra(humano, cabeza)
 	globo(cabeza, FELICES[math.random(#FELICES)], 1.6)
 end
 
+-- Lugares para comer al lado de las mesas. Se buscan una vez por negocio con rayos
+-- hacia abajo: un punto de piso libre que tenga una mesa a menos de 2,5 studs.
+local PROB_COMER = 0.5
+local lugaresDe = setmetatable({}, { __mode = "k" }) -- negocio -> { {pos, mira, ocupado} }
+
+local function lugaresParaComer(negocio)
+	if lugaresDe[negocio] then return lugaresDe[negocio] end
+	local lista = {}
+	lugaresDe[negocio] = lista
+	local mesa = buscar(negocio, "Mesa__tableros")
+	local piso = buscar(negocio, "Piso__base")
+	if not mesa or not piso then return lista end
+	-- todo menos personas y cosas que se mueven: así las paredes también cuentan
+	local fuera = {}
+	for _, j in Players:GetPlayers() do
+		if j.Character then table.insert(fuera, j.Character) end
+	end
+	for _, nombre in { "Clientes", "Freidoras", "Montana", "MisBunuelos" } do
+		local x = negocio:FindFirstChild(nombre)
+		if x then table.insert(fuera, x) end
+	end
+	local filtro = RaycastParams.new()
+	filtro.FilterType = Enum.RaycastFilterType.Exclude
+	filtro.FilterDescendantsInstances = fuera
+	local arriba = mesa.Position.Y + mesa.Size.Y / 2 + 6
+	local largo = arriba - (piso.Position.Y - piso.Size.Y / 2) + 2
+	local cf, tam = mesa.CFrame, mesa.Size
+	local mesas, libres = {}, {}
+	for x = -tam.X / 2 - 3, tam.X / 2 + 3, 1.5 do
+		for z = -tam.Z / 2 - 3, tam.Z / 2 + 3, 1.5 do
+			local p = cf:PointToWorldSpace(Vector3.new(x, 0, z))
+			local r = workspace:Raycast(Vector3.new(p.X, arriba, p.Z), Vector3.new(0, -largo, 0), filtro)
+			if r and r.Instance == mesa then
+				table.insert(mesas, r.Position)
+			elseif r and r.Instance == piso then
+				table.insert(libres, r.Position)
+			end
+		end
+	end
+	for _, punto in libres do
+		local cerca, d = nil, 2.5
+		for _, m in mesas do
+			local dist = (Vector3.new(m.X, punto.Y, m.Z) - punto).Magnitude
+			if dist < d then cerca, d = m, dist end
+		end
+		if cerca then
+			-- separados entre sí para que no se amontonen
+			local lejos = true
+			for _, l in lista do
+				if (l.pos - punto).Magnitude < 3 then lejos = false break end
+			end
+			if lejos then
+				table.insert(lista, { pos = punto + Vector3.new(0, 3, 0), mira = Vector3.new(cerca.X, punto.Y + 3, cerca.Z) })
+			end
+		end
+		if #lista >= 10 then break end
+	end
+	return lista
+end
+
+-- el cliente se come un buñuelo al lado de una mesa: mordisco a mordisco y con corazones
+local function comer(humano, raiz, cuerpo, lugar, hasta)
+	lugar.ocupado = true
+	local llego = caminar(humano, raiz, lugar.pos, hasta)
+	if llego and cuerpo.Parent then
+		raiz.CFrame = CFrame.lookAt(raiz.Position, Vector3.new(lugar.mira.X, raiz.Position.Y, lugar.mira.Z))
+		local mano = cuerpo:FindFirstChild("RightHand") or cuerpo:FindFirstChild("Right Arm")
+		local bocado
+		if mano then
+			bocado = Instance.new("Part")
+			bocado.Name = "Bocado"
+			bocado.Shape = Enum.PartType.Ball
+			bocado.Size = Vector3.new(0.9, 0.9, 0.9)
+			bocado.Color = Color3.fromHex("C9711F")
+			bocado.Material = Enum.Material.SmoothPlastic
+			bocado.CanCollide = false
+			bocado.CanQuery = false
+			bocado.CanTouch = false
+			bocado.CastShadow = false
+			bocado.Massless = true
+			bocado.CFrame = mano.CFrame * CFrame.new(0, -0.6, -0.3)
+			local soldar = Instance.new("WeldConstraint")
+			soldar.Part0, soldar.Part1 = mano, bocado
+			soldar.Parent = bocado
+			bocado.Parent = cuerpo
+		end
+		local cabeza = cuerpo:FindFirstChild("Head")
+		for mordisco = 1, 3 do
+			task.wait(1.2)
+			if not cuerpo.Parent then break end
+			if bocado then bocado.Size *= 0.75 end
+			if cabeza and mordisco == 3 then celebrarCompra(humano, cabeza) end
+		end
+		if bocado then bocado:Destroy() end
+		task.wait(0.5)
+	end
+	lugar.ocupado = false
+end
+
 local function traerCliente(jugador)
 	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
 	local acera = negocio and buscar(negocio, "Anden__acera")
@@ -257,6 +356,16 @@ local function traerCliente(jugador)
 			mostrarPago(cabeza, "¡No hay buñuelos!", Color3.fromHex("FF8A80"))
 		end
 		task.wait(0.8)
+		-- a veces se queda a comer en una mesa (el local se ve vivo)
+		if cuerpo.Parent and math.random() < PROB_COMER then
+			local libres = {}
+			for _, l in lugaresParaComer(negocio) do
+				if not l.ocupado then table.insert(libres, l) end
+			end
+			if #libres > 0 then
+				comer(humano, raiz, cuerpo, libres[math.random(#libres)], hasta)
+			end
+		end
 		caminar(humano, raiz, inicio, hasta)
 	end
 	cuerpo:Destroy()
