@@ -34,9 +34,31 @@ local COSTOS = { 0, 800, 5000, 25000, 120000 } -- ver docs/progreso.md
 local plantilla = Modelos.armar(1)
 plantilla.Parent = ReplicatedStorage -- el cliente la usa para la vista previa
 
+-- Catálogo para el libro (Libro.local.luau): el cliente lee de aquí el nombre, la
+-- producción y el modelo de cada nivel, así los números salen de las mismas tablas.
+local catalogo = Instance.new("Folder")
+catalogo.Name = "CatalogoFreidoras"
+catalogo:SetAttribute("Maximo", MAXIMO)
+catalogo:SetAttribute("Segundos", SEGUNDOS)
+catalogo:SetAttribute("Costos", table.concat(COSTOS, ",")) -- precio de la freidora 1, 2, 3...
+for nivel, nombre in Modelos.NOMBRES do
+	local modelo = Modelos.armar(nivel)
+	modelo.Name = tostring(nivel)
+	modelo:SetAttribute("Nombre", nombre)
+	modelo:SetAttribute("Produccion", PRODUCCION[nivel] or 0)
+	modelo:SetAttribute("PorToque", POR_TOQUE[nivel] or 0)
+	modelo:SetAttribute("CostoMejora", COSTO_MEJORA[nivel] or 0) -- 0 en el nivel máximo
+	modelo.Parent = catalogo
+end
+catalogo.Parent = ReplicatedStorage
+
 local colocar = Instance.new("RemoteEvent")
 colocar.Name = "ColocarFreidora"
 colocar.Parent = ReplicatedStorage
+
+local mejorarPedido = Instance.new("RemoteEvent")
+mejorarPedido.Name = "MejorarFreidora" -- el libro pide subir de nivel la freidora de un puesto
+mejorarPedido.Parent = ReplicatedStorage
 
 -- Las freidoras van en la cocina, detrás del mostrador, en puestos fijos (todo
 -- pasa dentro del local). Posiciones relativas a Piso__base: x a lo largo de la
@@ -233,6 +255,13 @@ local function actualizarNivelMax(jugador, carpeta)
 		if c and (not barata or c < barata) then barata = c end
 	end
 	jugador:SetAttribute("CostoMejora", barata) -- la meta que muestra el cliente
+	-- nivel de la freidora de cada puesto ("2,1,0,0,0"; 0 = puesto vacío): lo lee el libro
+	local porPuesto = table.create(MAXIMO, 0)
+	for _, f in carpeta:GetChildren() do
+		local puesto = f:GetAttribute("Puesto")
+		if typeof(puesto) == "number" and porPuesto[puesto] then porPuesto[puesto] = f:GetAttribute("Nivel") or 1 end
+	end
+	jugador:SetAttribute("NivelesFreidoras", table.concat(porPuesto, ","))
 end
 
 local mejorar -- se define más abajo (usa la celebración)
@@ -523,6 +552,19 @@ colocar.OnServerEvent:Connect(function(jugador)
 	jugador:SetAttribute("Plata", plata - costo)
 	local freidora = ponerFreidora(jugador, carpeta, destino, 1, puesto)
 	celebrar(freidora, `¡FREIDORA {n + 1}!`, queGana(1))
+end)
+
+-- mejorar desde el libro: llega el número de puesto; mejorar() valida dueño, nivel y plata
+mejorarPedido.OnServerEvent:Connect(function(jugador, puesto)
+	if typeof(puesto) ~= "number" or puesto % 1 ~= 0 or puesto < 1 or puesto > MAXIMO then return end
+	local negocio = negocioDe(jugador)
+	if not negocio then return end
+	for _, f in carpetaDe(negocio):GetChildren() do
+		if f:GetAttribute("Puesto") == puesto then
+			mejorar(jugador, f)
+			return
+		end
+	end
 end)
 
 -- devuelve las freidoras guardadas (Guardado.legacy.luau), en su sitio y nivel
