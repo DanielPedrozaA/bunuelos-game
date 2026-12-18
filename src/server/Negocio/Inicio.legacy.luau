@@ -45,8 +45,11 @@ local function mirarHacia(jugador, objetivo)
 end
 
 local function empezar(jugador)
-	-- por ahora nada se guarda, así que todo jugador es nuevo
-	-- (cuando exista el DataStore: saltar si ya completó el tutorial)
+	-- quien vuelve con progreso guardado ya hizo el tutorial
+	if ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador) then
+		jugador:SetAttribute("PasoInicio", LISTO)
+		return
+	end
 	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
 	if not negocio then return end
 	registrar(jugador, 1)
