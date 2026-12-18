@@ -51,3 +51,7 @@ Se venderán decoración exclusiva, pases de producción y terrenos o locales m�
 ## 2026-12-17: números muy grandes, estilo "brainrot"
 
 Costos y ganancias en miles, millones y más, para que el jugador sienta que maneja mucha plata. Falta definir cómo se muestran.
+
+## 2026-12-17: las mejoras cambian la silueta y las skins solo el material
+
+Cada nivel de mejora debe notarse a simple vista, como en Clash of Clans, así que cambia la forma del objeto; la skin cambia solo materiales y colores, para que no se confunda con el nivel (ver `docs/mejoras-y-skins.md`).

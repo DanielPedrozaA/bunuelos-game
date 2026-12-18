@@ -6,6 +6,7 @@
       Blender para comprobar las rutas nuevas.
 - [ ] Resolver las preguntas abiertas de `docs/diseno.md`.
 - [ ] Guardar el progreso del jugador (DataStore).
+- [ ] Importar freidora_nN.fbx y vitrina_nN.fbx en Studio y conectar los niveles con la plata.
 
 ## Hechas
 
