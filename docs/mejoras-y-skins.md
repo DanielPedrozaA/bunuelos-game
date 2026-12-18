@@ -26,11 +26,13 @@ Las skins son aparte: cambian el material y el color, nunca el nivel.
 
 | Nivel | Modelo | Producción (provisional) |
 | --- | --- | --- |
-| 1 | Paila de barro sobre fogón de leña con piedras | 1 cada 5 s |
+| 1 | "La paila del abuelo": paila de barro gordita con franja amarilla y puntos rojos, fogón de ladrillos con llamas, aceite que burbujea, espumadera y mesita con pirámide de buñuelos | 1 cada 5 s |
 | 2 | Paila de aluminio en estufa de gas, con canastilla escurridora | 2 cada 5 s |
 | 3 | Freidora doble de acero inoxidable con campana extractora | 4 cada 5 s |
 | 4 | Freidora industrial con banda transportadora y bandeja de salida | 8 cada 5 s |
 | 5 | Mega freidora dorada con tanque, chimenea y buñuelos flotando | 16 cada 5 s |
+
+Rediseño 18 dic 2026: las freidoras se rediseñan una por una en `tools/disenio/` (ver su README), cada una con su ícono para el libro en `art/iconos/`. Nivel 1 listo: ~2.500 triángulos, sin letrero; burbujas, vapor y llamas van como partículas en Roblox.
 
 Skins: lava, hielo, oro, caldero de bruja, neón.
 
