@@ -74,4 +74,8 @@ La panadería es una parodia reconocible de las panaderías famosas colombianas 
 
 ## 2026-12-18: primero un MVP probado con niños, después lo demás
 
-Las ideas se ordenan en fases (`docs/plan.md`) y ninguna idea nueva entra a construcción hasta probar el MVP con niños. Motivo: hay más ideas que juego, nada se ha probado en Studio y no sabemos todavía si es divertido. Propuesta, falta confirmar con Daniel.
+Las ideas se ordenan en fases (`docs/plan.md`) y ninguna idea nueva entra a construcción hasta probar el MVP con niños. Motivo: hay más ideas que juego, nada se ha probado en Studio y no sabemos todavía si es divertido. Iguana aceptó el MVP de la fase 1 tal cual el 18 de diciembre.
+
+## 2026-12-18: no se atiende a mano y se puede robar plata
+
+Atender clientes a mano se siente aburrido: los clientes compran solos, también en la chiva. En los robos se pueden llevar buñuelos y plata, siempre con tope por robo y con escudos. Reemplaza la regla de que la plata cobrada no se roba.
