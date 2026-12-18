@@ -71,3 +71,7 @@ Cada etapa es un local nuevo y más grande (panadería de barrio → panadería 
 ## 2026-12-18: identidad de panadería colombiana con humor, marca propia
 
 La panadería es una parodia reconocible de las panaderías famosas colombianas (estilo Pan Pa' Ya), con memes y chistes, pero con nombre, logo y colores propios: un reclamo de marca puede bajar el juego de Roblox. Los clientes NPC llevan atuendos típicos (sombrero vueltiao, ruana, carriel, mochila wayuu) en tono de chiste cariñoso.
+
+## 2026-12-18: primero un MVP probado con niños, después lo demás
+
+Las ideas se ordenan en fases (`docs/plan.md`) y ninguna idea nueva entra a construcción hasta probar el MVP con niños. Motivo: hay más ideas que juego, nada se ha probado en Studio y no sabemos todavía si es divertido. Propuesta, falta confirmar con Daniel.

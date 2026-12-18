@@ -378,24 +378,30 @@ local function C3(x)
 end
 
 local function fmt(n)
-	n = math.floor(n)
-	if n >= 1000000 then
-		local s = string.format("%.1f", n / 1000000)
-		s = s:gsub("%.", ",")
-		return s .. " M"
+	-- números grandes estilo brainrot (docs/diseno.md): 9.999 · 12,3K · 123K · 4,56M · 7B · 1,2T · 3Qa · 9Qi
+	-- La K empieza en 10.000 pero divide entre 1.000. Se corta hacia abajo para no mostrar más de lo que hay.
+	-- Esta función está copiada en varios scripts: si la cambias, cámbiala en todos (busca "estilo brainrot").
+	n = math.floor(tonumber(n) or 0)
+	if n < 0 then return "-" .. fmt(-n) end
+	for _, u in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K", 1e4 } } do
+		if n >= (u[3] or u[1]) then
+			local v = n / u[1]
+			local s
+			if v >= 100 then
+				s = string.format("%.0f", math.floor(v))
+			elseif v >= 10 then
+				s = string.format("%.1f", math.floor(v * 10 + 1e-9) / 10)
+			else
+				s = string.format("%.2f", math.floor(v * 100 + 1e-9) / 100)
+			end
+			if s:find("%.") then
+				s = s:gsub("0+$", ""):gsub("%.$", "")
+			end
+			return (s:gsub("%.", ",")) .. u[2]
+		end
 	end
-	if n >= 10000 then
-		local s = string.format("%.1f", n / 1000)
-		s = s:gsub("%.", ",")
-		return s .. " mil"
-	end
-	local s = tostring(n):reverse()
-	s = s:gsub("(%d%d%d)", "%1.")
-	s = s:reverse()
-	if s:sub(1, 1) == "." then
-		s = s:sub(2)
-	end
-	return s
+	local s = string.format("%d", n):reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (s:gsub("^%.", ""))
 end
 
 local function fmtRate(r)
