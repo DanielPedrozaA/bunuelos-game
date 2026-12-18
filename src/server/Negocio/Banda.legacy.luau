@@ -220,8 +220,9 @@ local function montar(jugador)
 	local modelo = Instance.new("Model")
 	modelo.Name = "Banda"
 	modelo.Parent = negocio
-	local nivel = 0
-	jugador:SetAttribute("MultBanda", 1)
+	local datos = game:GetService("ServerStorage"):WaitForChild("CargarProgreso"):Invoke(jugador)
+	local nivel = math.clamp(math.floor(datos and tonumber(datos.banda) or 0), 0, #COSTOS)
+	jugador:SetAttribute("MultBanda", MULT[nivel] or 1)
 	local cartel = armar(modelo, base, nivel)
 	ponerBoton(jugador, cartel, nivel)
 	estado[jugador] = { modelo = modelo, base = base }

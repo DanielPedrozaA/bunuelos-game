@@ -466,6 +466,27 @@ colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
 	celebrar(freidora, `¡FREIDORA {n + 1}!`, queGana(1))
 end)
 
+-- devuelve las freidoras guardadas (Guardado.legacy.luau), en su sitio y nivel
+local function restaurar(jugador)
+	local datos = ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador)
+	if not datos or typeof(datos.freidoras) ~= "table" then return end
+	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
+	local lote = negocio and negocio:WaitForChild("Parqueadero", 10)
+	if not lote then return end
+	local carpeta = carpetaDe(negocio)
+	local origen = lote:GetPivot()
+	for i, f in datos.freidoras do
+		if i > MAXIMO then break end
+		local x, y, z, g = tonumber(f.x), tonumber(f.y), tonumber(f.z), tonumber(f.g)
+		if x and y and z and g then
+			local destino = origen * CFrame.new(x, y, z) * CFrame.Angles(0, g, 0)
+			ponerFreidora(jugador, carpeta, destino, math.clamp(math.floor(tonumber(f.n) or 1), 1, Modelos.MAXIMO))
+		end
+	end
+end
+Players.PlayerAdded:Connect(restaurar)
+for _, jugador in Players:GetPlayers() do task.spawn(restaurar, jugador) end
+
 Players.PlayerRemoving:Connect(function(jugador)
 	ultimo[jugador] = nil
 	ultimoToque[jugador] = nil

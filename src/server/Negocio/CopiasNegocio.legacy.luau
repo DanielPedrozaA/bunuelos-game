@@ -174,6 +174,12 @@ local function cframeLote(n)
 end
 
 local function crearNegocio(jugador)
+	-- lo guardado (Guardado.legacy.luau) va antes de armar el negocio, así la
+	-- montaña no cuenta los buñuelos guardados como recién fritos
+	local datos = ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador)
+	if not jugador.Parent then return end
+	jugador:SetAttribute("Plata", datos and datos.plata or PLATA_INICIAL) -- solo el servidor la cambia
+	jugador:SetAttribute("Bunuelos", datos and datos.bunuelos or BUNUELOS_INICIALES)
 	local n = 1
 	while lotes[n] do n += 1 end
 	lotes[n] = jugador
@@ -196,13 +202,11 @@ local function crearNegocio(jugador)
 	crearParqueadero(m, destino, tam)
 	m.Parent = workspace
 
-	jugador:SetAttribute("Plata", PLATA_INICIAL) -- solo el servidor la cambia
 
 	local base = buscar(m, "Bunuelo__plantilla")
 	if base then
 		base.Transparency = 1
-		jugador:SetAttribute("Bunuelos", BUNUELOS_INICIALES)
-		ponerBunuelos(m, base, BUNUELOS_INICIALES)
+		ponerBunuelos(m, base, jugador:GetAttribute("Bunuelos"))
 		-- para sumar desde tu juego: jugador:SetAttribute("Bunuelos", nuevaCantidad)
 		jugador:GetAttributeChangedSignal("Bunuelos"):Connect(function()
 			ponerBunuelos(m, base, jugador:GetAttribute("Bunuelos"))
