@@ -1,0 +1,235 @@
+-- Banda transportadora (primera máquina de la etapa 2): lleva los buñuelos de las
+-- freidoras a la montaña y multiplica lo que fríen solas. Se compra y se mejora
+-- en 3 niveles; cada nivel cambia el color, agrega carriles y sube el multiplicador.
+-- El servidor cobra y pone el atributo "MultBanda" (lo usa Freidoras.legacy.luau).
+-- Los buñuelos que viajan por la banda los anima el cliente (BandaVisual.local.luau).
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local COSTOS = { 5000, 60000, 750000 }
+local MULT = { 1.5, 2, 3 }
+local NOMBRES = { "Banda transportadora", "Banda doble", "Banda turbo dorada" }
+local LUGAR = Vector3.new(16, 0, -30) -- desde la acera; termina en la montaña (Montana: 28, 0, -30)
+local LARGO = 14
+local PASO_LIBRE = 0 -- PasoInicio cuando el tutorial ya terminó
+
+local COLOR_BANDA = { Color3.fromHex("2B2B2B"), Color3.fromHex("1F3B73"), Color3.fromHex("3B2414") }
+local COLOR_BORDE = { Color3.fromHex("FFC93C"), Color3.fromHex("2EC4B6"), Color3.fromHex("FFC83D") }
+
+local function veces(m) return "x" .. tostring(m):gsub("%.", ",") end
+
+local function corto(n)
+	n = math.floor(n)
+	for _, u in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e4, "K" } } do
+		if n >= u[1] then
+			local v = n / u[1]
+			local t = v >= 100 and string.format("%d", v) or v >= 10 and string.format("%.1f", v) or string.format("%.2f", v)
+			return (t:gsub("%.?0+$", ""):gsub("%.", ",")) .. u[2]
+		end
+	end
+	local t = tostring(n):reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (t:gsub("^%.", ""))
+end
+
+local function pieza(padre, nombre, tam, cf, color, opciones)
+	opciones = opciones or {}
+	local p = Instance.new("Part")
+	p.Name = nombre
+	if opciones.forma then p.Shape = opciones.forma end
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = color
+	p.Material = opciones.material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Anchored = true
+	p.CanCollide = opciones.choca == true
+	p.CanQuery = opciones.consulta == true -- la banda la consulta el lote: no deja poner freidoras encima
+	p.CanTouch = false
+	p.CastShadow = tam.Magnitude > 4
+	if opciones.transparencia then p.Transparency = opciones.transparencia end
+	p.Parent = padre
+	return p
+end
+
+local function letrero(adornee, texto, color, alto, ancho, altoPx)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(ancho or 260, altoPx or 50)
+	b.StudsOffsetWorldSpace = Vector3.new(0, alto, 0)
+	b.LightInfluence = 0
+	b.MaxDistance = 120
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, 1)
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.Text = texto
+	local borde = Instance.new("UIStroke")
+	borde.Color = Color3.fromHex("1E1512")
+	borde.Thickness = 3
+	borde.Parent = l
+	l.Parent = b
+	b.Parent = adornee
+	return b, l
+end
+
+local function baseDe(negocio)
+	local acera = negocio:FindFirstChild("Anden__acera", true)
+	local lote = negocio:FindFirstChild("Parqueadero")
+	if not acera or not lote then return nil end
+	local giro = lote:GetPivot().Rotation
+	local base = CFrame.new(acera.Position + giro:VectorToWorldSpace(LUGAR)) * giro
+	return base - Vector3.new(0, acera.Size.Y / 2, 0)
+end
+
+-- arma la banda del nivel dado (0 = solo el cartel para comprarla)
+local function armar(modelo, base, nivel)
+	modelo:ClearAllChildren()
+	modelo:SetAttribute("Nivel", nivel)
+	modelo:SetAttribute("Largo", LARGO)
+	local carriles = nivel >= 2 and 2 or 1
+	local alto = 2.6
+	if nivel == 0 then
+		-- silueta transparente: "aquí va algo"
+		pieza(modelo, "Silueta", Vector3.new(LARGO, 0.4, 2.4), base * CFrame.new(0, alto, 0), Color3.fromHex("7CFF6B"),
+			{ transparencia = 0.6, material = Enum.Material.ForceField, consulta = true })
+	else
+		for c = 1, carriles do
+			local z = carriles == 1 and 0 or (c == 1 and -1.4 or 1.4)
+			local banda = pieza(modelo, "Cinta", Vector3.new(LARGO, 0.3, 2.2), base * CFrame.new(0, alto, z), COLOR_BANDA[nivel],
+				{ material = Enum.Material.Fabric, consulta = true })
+			banda:SetAttribute("Carril", c)
+			for _, lado in { -1.2, 1.2 } do
+				pieza(modelo, "Baranda", Vector3.new(LARGO, 0.4, 0.15), base * CFrame.new(0, alto + 0.3, z + lado), COLOR_BORDE[nivel],
+					{ material = nivel == 3 and Enum.Material.Foil or Enum.Material.SmoothPlastic })
+			end
+			for _, x in { -LARGO / 2, LARGO / 2 } do
+				pieza(modelo, "Rodillo", Vector3.new(2.3, 0.7, 0.7), base * CFrame.new(x, alto, z) * CFrame.Angles(0, math.rad(90), 0),
+					Color3.fromHex("BFC5CC"), { forma = Enum.PartType.Cylinder, material = Enum.Material.Metal })
+			end
+			for x = -LARGO / 2 + 1, LARGO / 2 - 1, LARGO / 3 do
+				pieza(modelo, "Pata", Vector3.new(0.3, alto, 0.3), base * CFrame.new(x, alto / 2, z), Color3.fromHex("2B2B2B"))
+			end
+		end
+		-- motor con baliza al inicio
+		local motor = pieza(modelo, "Motor", Vector3.new(1.6, 1.8, 2.4 * carriles), base * CFrame.new(-LARGO / 2 - 1.2, 1.6, 0),
+			COLOR_BORDE[nivel], { choca = true, consulta = true })
+		local baliza = pieza(modelo, "Baliza", Vector3.new(0.6, 0.6, 0.6), base * CFrame.new(-LARGO / 2 - 1.2, 2.8, 0),
+			Color3.fromHex("7CFF6B"), { forma = Enum.PartType.Ball, material = Enum.Material.Neon })
+		local luz = Instance.new("PointLight")
+		luz.Color = Color3.fromHex("7CFF6B")
+		luz.Range = 8
+		luz.Shadows = false
+		luz.Parent = baliza
+		local _, l = letrero(motor, veces(MULT[nivel]), Color3.fromHex("7CFF6B"), 2.6, 90, 40)
+		l.Name = "Multiplicador"
+	end
+	-- cartel con el botón (compra o mejora)
+	local cartel = pieza(modelo, "Cartel", Vector3.new(0.4, 3.4, 0.4), base * CFrame.new(-LARGO / 2 - 1.2, 1.7, 2.8 + (carriles - 1) * 1.4),
+		Color3.fromHex("BFC5CC"), { material = Enum.Material.Metal, consulta = true })
+	modelo.PrimaryPart = cartel
+	return cartel
+end
+
+local estado = {} -- jugador -> { modelo, base }
+local comprar
+
+local function ponerBoton(jugador, cartel, nivel)
+	local costo = COSTOS[nivel + 1]
+	if not costo then return end
+	local boton = Instance.new("ProximityPrompt")
+	boton.Name = "ComprarBanda"
+	boton.ActionText = nivel == 0 and `Comprar: {corto(costo)}` or `Mejorar: {corto(costo)}`
+	boton.ObjectText = `{NOMBRES[nivel + 1]} ({veces(MULT[nivel + 1])})`
+	boton.KeyboardKeyCode = Enum.KeyCode.F
+	boton.GamepadKeyCode = Enum.KeyCode.ButtonY
+	boton.HoldDuration = 0
+	boton.MaxActivationDistance = 14
+	boton.RequiresLineOfSight = false
+	boton.Parent = cartel
+	boton.Triggered:Connect(function(quien)
+		if quien == jugador then comprar(jugador) end
+	end)
+	local aviso, texto = letrero(cartel, nivel == 0 and "¡BANDA x1,5!" or "¡MEJORAR!", Color3.fromHex("7CFF6B"), 3.2, 160, 46)
+	aviso.Name = "PuedeComprar"
+	local function revisar()
+		local libre = (jugador:GetAttribute("PasoInicio") or PASO_LIBRE) == PASO_LIBRE
+		boton.Enabled = libre
+		aviso.Enabled = libre and (jugador:GetAttribute("Plata") or 0) >= costo
+	end
+	local c1 = jugador:GetAttributeChangedSignal("Plata"):Connect(revisar)
+	local c2 = jugador:GetAttributeChangedSignal("PasoInicio"):Connect(revisar)
+	cartel.Destroying:Connect(function() c1:Disconnect() c2:Disconnect() end)
+	revisar()
+	TweenService:Create(aviso, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ StudsOffsetWorldSpace = Vector3.new(0, 4, 0) }):Play()
+end
+
+local function celebrar(modelo, nivel)
+	local centro = modelo:FindFirstChild("Cinta") or modelo.PrimaryPart
+	if not centro then return end
+	local chispas = Instance.new("ParticleEmitter")
+	chispas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	chispas.Color = ColorSequence.new(Color3.fromHex("FFD36B"), Color3.fromHex("7CFF6B"))
+	chispas.Rate = 0
+	chispas.Lifetime = NumberRange.new(0.6, 1.2)
+	chispas.Speed = NumberRange.new(8, 16)
+	chispas.SpreadAngle = Vector2.new(80, 80)
+	chispas.Size = NumberSequence.new(0.8, 0)
+	chispas.EmissionDirection = Enum.NormalId.Top
+	chispas.Parent = centro
+	chispas:Emit(90)
+	Debris:AddItem(chispas, 1.5)
+	local b = letrero(centro, `¡{string.upper(NOMBRES[nivel])}!`, Color3.fromHex("FFD36B"), 5, 320, 60)
+	local b2 = letrero(centro, `Lo que fríen solas {veces(MULT[nivel])}`, Color3.new(1, 1, 1), 3.4, 280, 36)
+	Debris:AddItem(b, 3)
+	Debris:AddItem(b2, 3)
+end
+
+local ultimo = {}
+comprar = function(jugador)
+	if os.clock() - (ultimo[jugador] or 0) < 0.5 then return end
+	ultimo[jugador] = os.clock()
+	local e = estado[jugador]
+	if not e or not e.modelo.Parent then return end
+	if (jugador:GetAttribute("PasoInicio") or PASO_LIBRE) ~= PASO_LIBRE then return end
+	local nivel = e.modelo:GetAttribute("Nivel") or 0
+	local costo = COSTOS[nivel + 1]
+	if not costo then return end
+	local plata = jugador:GetAttribute("Plata")
+	if typeof(plata) ~= "number" or plata < costo then
+		local b = letrero(e.modelo.PrimaryPart, `Te faltan {corto(costo - (plata or 0))}`, Color3.fromHex("FF8A80"), 4.5, 220, 40)
+		Debris:AddItem(b, 1.5)
+		return
+	end
+	jugador:SetAttribute("Plata", plata - costo)
+	nivel += 1
+	jugador:SetAttribute("MultBanda", MULT[nivel])
+	local cartel = armar(e.modelo, e.base, nivel)
+	ponerBoton(jugador, cartel, nivel)
+	celebrar(e.modelo, nivel)
+end
+
+local function montar(jugador)
+	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
+	if not negocio then return end
+	local base = baseDe(negocio)
+	if not base then return end
+	local modelo = Instance.new("Model")
+	modelo.Name = "Banda"
+	modelo.Parent = negocio
+	local nivel = 0
+	jugador:SetAttribute("MultBanda", 1)
+	local cartel = armar(modelo, base, nivel)
+	ponerBoton(jugador, cartel, nivel)
+	estado[jugador] = { modelo = modelo, base = base }
+end
+
+Players.PlayerAdded:Connect(montar)
+for _, jugador in Players:GetPlayers() do task.spawn(montar, jugador) end
+Players.PlayerRemoving:Connect(function(jugador)
+	estado[jugador] = nil
+	ultimo[jugador] = nil
+end)
