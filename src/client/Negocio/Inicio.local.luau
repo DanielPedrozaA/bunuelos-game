@@ -149,3 +149,25 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+
+-- 0-5 s: la cámara arranca mirando la freidora que brilla. El servidor gira al
+-- personaje, pero la cámara se queda atrás; sin esto la freidora queda fuera de
+-- la pantalla y no aparece el botón "Freír" hasta que el jugador gira la cámara.
+local function enfocarFreidora()
+	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
+	local carpeta = negocio and negocio:WaitForChild("Freidoras", 30)
+	local freidora = carpeta and carpeta:WaitForChild("Freidora", 30)
+	local personaje = jugador.Character or jugador.CharacterAdded:Wait()
+	local raiz = personaje:WaitForChild("HumanoidRootPart", 10)
+	if not freidora or not raiz then return end
+	task.wait(0.6) -- después de que CopiasNegocio lo pone en la acera e Inicio lo gira
+	if jugador:GetAttribute("PasoInicio") ~= FREIR then return end
+	local objetivo = freidora:GetPivot().Position + Vector3.new(0, 2, 0)
+	local plano = Vector3.new(objetivo.X, raiz.Position.Y, objetivo.Z) - raiz.Position
+	if plano.Magnitude < 0.1 then return end
+	local camara = workspace.CurrentCamera
+	camara.CFrame = CFrame.lookAt(raiz.Position - plano.Unit * 10 + Vector3.new(0, 5, 0), objetivo)
+end
+
+jugador.CharacterAdded:Connect(function() task.spawn(enfocarFreidora) end)
+task.spawn(enfocarFreidora)

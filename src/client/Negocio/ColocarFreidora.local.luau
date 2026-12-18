@@ -29,6 +29,21 @@ Instance.new("UICorner", boton).CornerRadius = UDim.new(1, 0)
 local escala = Instance.new("UIScale")
 escala.Parent = boton
 
+-- botón redondo para girar mientras se coloca (sirve con el dedo, el mouse y el control)
+local girar = Instance.new("TextButton")
+girar.Name = "Girar"
+girar.AnchorPoint = Vector2.new(0, 1)
+girar.Position = UDim2.new(0.5, 128, 1, -90)
+girar.Size = UDim2.fromOffset(96, 52)
+girar.BackgroundColor3 = Color3.fromHex("F5B83D")
+girar.TextColor3 = Color3.fromHex("3A2A20")
+girar.Font = Enum.Font.FredokaOne
+girar.TextSize = 20
+girar.Text = "GIRAR"
+girar.Visible = false
+girar.Parent = gui
+Instance.new("UICorner", girar).CornerRadius = UDim.new(1, 0)
+
 local ROJO = Color3.fromHex("A8432A")
 local GRIS = Color3.fromHex("6E625C")
 
@@ -58,7 +73,7 @@ local function texto()
 	boton.Visible = paso ~= 1 and paso ~= 2
 	local cuantas = jugador:GetAttribute("Freidoras") or 0
 	if fantasma then
-		boton.Text = UserInputService.KeyboardEnabled and "CANCELAR  (R: girar)" or "CANCELAR"
+		boton.Text = "CANCELAR"
 		boton.BackgroundColor3 = ROJO
 	elseif cuantas >= MAXIMO then
 		boton.Text = `FREIDORAS  {cuantas}/{MAXIMO}`
@@ -74,6 +89,7 @@ local function texto()
 		end
 	end
 	alcanzabaAntes = alcanza()
+	girar.Visible = fantasma ~= nil
 end
 
 local function cancelar()
@@ -119,6 +135,15 @@ local function confirmar()
 	end
 end
 
+local function girarFantasma()
+	if not fantasma then return end
+	giro = (giro + 45) % 360
+	if destino then
+		fantasma:PivotTo(CFrame.new(destino) * CFrame.Angles(0, math.rad(giro), 0))
+	end
+end
+girar.Activated:Connect(girarFantasma)
+
 boton.Activated:Connect(function()
 	if fantasma then cancelar() else empezar() end
 end)
@@ -131,8 +156,8 @@ end)
 
 UserInputService.InputBegan:Connect(function(input, usadoPorUI)
 	if usadoPorUI or not fantasma then return end
-	if input.KeyCode == Enum.KeyCode.R then
-		giro = (giro + 45) % 360
+	if input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonR1 then
+		girarFantasma()
 	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
 		apuntar(UserInputService:GetMouseLocation())
 		confirmar()

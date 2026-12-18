@@ -2,6 +2,8 @@
 -- También se puede freír a mano tocando una freidora ("Freír").
 -- El servidor arma el modelo, valida dónde se pone, cobra y decide la producción.
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -261,6 +263,125 @@ inicial.OnInvoke = function(jugador)
 	return ponerFreidora(jugador, carpeta, CFrame.lookAt(pos, hacia))
 end
 
+
+-- celebración al comprar una freidora: que se sienta como abrir un regalo.
+-- Aparece con rebote, explota en chispas doradas y confeti, brilla y muestra qué ganó.
+-- Todo es visual (sin depender del sonido) y lo ven también los demás jugadores.
+local CONFETI = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("FF5A5A")),
+	ColorSequenceKeypoint.new(0.25, Color3.fromHex("FFD36B")),
+	ColorSequenceKeypoint.new(0.5, Color3.fromHex("5AD17A")),
+	ColorSequenceKeypoint.new(0.75, Color3.fromHex("5AB4FF")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("C77DFF")),
+})
+
+local function letrero(adornee, texto, color, alto, tam)
+	local b = Instance.new("BillboardGui")
+	b.Adornee = adornee
+	b.AlwaysOnTop = true
+	b.Size = UDim2.fromOffset(tam.X, tam.Y)
+	b.StudsOffsetWorldSpace = Vector3.new(0, alto, 0)
+	b.LightInfluence = 0
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, 1)
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.Text = texto
+	l.Parent = b
+	local borde = Instance.new("UIStroke")
+	borde.Color = Color3.fromHex("1E1512")
+	borde.Thickness = 3
+	borde.Parent = l
+	local escala = Instance.new("UIScale")
+	escala.Scale = 0.2
+	escala.Parent = l
+	b.Parent = adornee
+	TweenService:Create(escala, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	-- sube despacio y se desvanece
+	task.delay(1.6, function()
+		local info = TweenInfo.new(1.2)
+		TweenService:Create(b, info, { StudsOffsetWorldSpace = Vector3.new(0, alto + 3, 0) }):Play()
+		TweenService:Create(l, info, { TextTransparency = 1 }):Play()
+		TweenService:Create(borde, info, { Transparency = 1 }):Play()
+	end)
+	Debris:AddItem(b, 3)
+end
+
+local function celebrar(freidora, numero)
+	local centro = Instance.new("Part")
+	centro.Name = "Celebracion"
+	centro.Anchored = true
+	centro.CanCollide = false
+	centro.CanQuery = false
+	centro.CanTouch = false
+	centro.Transparency = 1
+	centro.Size = Vector3.new(1, 1, 1)
+	centro.CFrame = freidora:GetPivot() * CFrame.new(0, 3, 0)
+	centro.Parent = workspace -- fuera de la carpeta: allí cada hijo cuenta como freidora
+
+	-- 1. aparece chiquita y rebota hasta su tamaño
+	local tam = Instance.new("NumberValue")
+	tam.Value = 0.15
+	freidora:ScaleTo(tam.Value)
+	tam.Changed:Connect(function(v)
+		if freidora.Parent then freidora:ScaleTo(math.max(v, 0.05)) end
+	end)
+	local crecer = TweenService:Create(tam, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 })
+	crecer.Completed:Connect(function() tam:Destroy() freidora:ScaleTo(1) end)
+	crecer:Play()
+
+	-- 2. chispas doradas y confeti
+	local chispas = Instance.new("ParticleEmitter")
+	chispas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	chispas.Color = ColorSequence.new(Color3.fromHex("FFD36B"))
+	chispas.LightEmission = 1
+	chispas.Rate = 0
+	chispas.Lifetime = NumberRange.new(0.6, 1.2)
+	chispas.Speed = NumberRange.new(14, 26)
+	chispas.SpreadAngle = Vector2.new(180, 180)
+	chispas.Size = NumberSequence.new(1.2, 0)
+	chispas.Parent = centro
+	local confeti = Instance.new("ParticleEmitter")
+	confeti.Color = CONFETI
+	confeti.Rate = 0
+	confeti.Lifetime = NumberRange.new(1.5, 2.5)
+	confeti.Speed = NumberRange.new(18, 28)
+	confeti.SpreadAngle = Vector2.new(35, 35)
+	confeti.EmissionDirection = Enum.NormalId.Top
+	confeti.Acceleration = Vector3.new(0, -30, 0)
+	confeti.Drag = 1.5
+	confeti.Rotation = NumberRange.new(0, 360)
+	confeti.RotSpeed = NumberRange.new(-300, 300)
+	confeti.Size = NumberSequence.new(0.45)
+	confeti.Shape = Enum.ParticleEmitterShape.Box
+	confeti.Parent = centro
+	chispas:Emit(60)
+	confeti:Emit(80)
+
+	-- 3. destello de luz y brillo que se apaga
+	local luz = Instance.new("PointLight")
+	luz.Color = Color3.fromHex("FFD36B")
+	luz.Range = 18
+	luz.Brightness = 6
+	luz.Parent = centro
+	TweenService:Create(luz, TweenInfo.new(1.5), { Brightness = 0 }):Play()
+	local brillo = Instance.new("Highlight")
+	brillo.FillColor = Color3.fromHex("FFD36B")
+	brillo.FillTransparency = 0.2
+	brillo.OutlineColor = Color3.new(1, 1, 1)
+	brillo.Parent = freidora
+	TweenService:Create(brillo, TweenInfo.new(1.8), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(brillo, 2)
+
+	-- 4. qué ganó, en grande y corto
+	letrero(centro, `¡FREIDORA {numero}!`, Color3.fromHex("FFD36B"), 5, Vector2.new(260, 60))
+	task.delay(0.35, letrero, centro, `+{POR_FREIDORA} buñuelo cada {SEGUNDOS} s`, Color3.new(1, 1, 1), 3, Vector2.new(240, 36))
+
+	Debris:AddItem(centro, 3.5)
+end
+
 local ultimo = {}
 
 colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
@@ -304,7 +425,8 @@ colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
 	end
 
 	jugador:SetAttribute("Plata", plata - costo)
-	ponerFreidora(jugador, carpeta, destino)
+	local freidora = ponerFreidora(jugador, carpeta, destino)
+	celebrar(freidora, n + 1)
 end)
 
 Players.PlayerRemoving:Connect(function(jugador)
