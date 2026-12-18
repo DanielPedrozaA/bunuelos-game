@@ -70,7 +70,8 @@ local alcanzabaAntes = false
 local function texto()
 	-- durante los primeros pasos del tutorial el botón no estorba (la UI aparece cuando hace falta)
 	local paso = jugador:GetAttribute("PasoInicio")
-	boton.Visible = paso ~= 1 and paso ~= 2
+	-- comprar más freidoras se enseña después del tutorial (una mecánica a la vez)
+	boton.Visible = paso == nil or paso == 0
 	local cuantas = jugador:GetAttribute("Freidoras") or 0
 	if fantasma then
 		boton.Text = "CANCELAR"

@@ -1,5 +1,7 @@
--- Freidoras: el jugador las coloca en su lote y hacen buñuelos solas.
--- También se puede freír a mano tocando una freidora ("Freír").
+-- Freidoras: el jugador las coloca en su lote y las mejora del nivel 1 al 5.
+-- Nivel 1 (paila de barro) solo fríe a mano: tocarla ("Freír"). Desde el nivel 2
+-- la freidora fríe sola: automatizar se gana, no viene regalado.
+-- Los modelos de cada nivel están en ModelosFreidora.luau.
 -- El servidor arma el modelo, valida dónde se pone, cobra y decide la producción.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -9,97 +11,19 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local MAXIMO = 5           -- freidoras por jugador
 local SEGUNDOS = 5         -- cada cuanto produce
-local POR_FREIDORA = 1     -- bunuelos por freidora en cada ciclo
-local POR_TOQUE = 1        -- bunuelos al freír a mano
+local Modelos = require(script.Parent:WaitForChild("ModelosFreidora"))
+-- por nivel: buñuelos que hace sola cada SEGUNDOS, y los que da cada toque a mano
+local PRODUCCION = { 0, 2, 6, 15, 40 }
+local POR_TOQUE = { 1, 2, 3, 5, 8 }
+-- precio para subir al nivel N+1 (índice = nivel actual)
+local COSTO_MEJORA = { 100, 600, 4000, 30000 }
 local PRIMERA_FRITURA = 6  -- la primera vez sale una tanda grande (momento "wow")
 local ESPERA_TOQUE = 0.35  -- segundos entre frituras a mano
--- precio de la freidora numero N; la primera la regala el tutorial (Inicio)
-local COSTOS = { 0, 50, 250, 1000, 5000 }
+-- precio de la freidora numero N; la primera la regala el tutorial (Inicio).
+-- Una freidora nueva sale en nivel 1 (a mano), así que conviene después de mejorar.
+local COSTOS = { 0, 500, 3000, 20000, 150000 }
 
-local ROJO = Color3.fromHex("A8432A")
-local PIEDRA = Color3.fromHex("B9B2AA")
-local ACERO = Color3.fromHex("C9CDD1")
-local ALUMINIO = Color3.fromHex("9EA4AA")
-local ACEITE = Color3.fromHex("E0A32E")
-local MASA = Color3.fromHex("C9711F")
-local NEGRO = Color3.fromHex("222222")
-
--- modelo low poly; el origen es el centro de la base y el frente mira a -Z
-local function armarPlantilla()
-	local modelo = Instance.new("Model")
-	modelo.Name = "Freidora"
-
-	local function pieza(nombre, tam, cf, color, forma, choca)
-		local p = Instance.new("Part")
-		p.Name = nombre
-		if forma then p.Shape = forma end
-		p.Size = tam
-		p.CFrame = cf
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Anchored = true
-		p.CanCollide = choca == true
-		p.CastShadow = tam.Magnitude > 3 -- solo las piezas grandes hacen sombra (más liviano en celular)
-		p.Parent = modelo
-		return p
-	end
-	local V = Vector3.new
-	local function en(x, y, z) return CFrame.new(x, y, z) end
-	local ACOSTADO = CFrame.Angles(0, 0, math.rad(90)) -- cilindro parado
-
-	local origen = pieza("Origen", V(0.2, 0.2, 0.2), en(0, 0, 0), ROJO)
-	origen.Transparency = 1
-	origen.CanQuery = false
-	modelo.PrimaryPart = origen
-
-	for _, x in { -1.6, 1.6 } do
-		for _, z in { -1.3, 1.3 } do
-			pieza("Pata", V(0.4, 0.5, 0.4), en(x, 0.25, z), ROJO)
-		end
-	end
-	pieza("Cuerpo", V(3.8, 2.3, 3.2), en(0, 1.65, 0), ROJO, nil, true)
-	-- vetas de piedra del frente
-	for _, v in { { -0.9, 1.8, 35 }, { 0.3, 1.4, -25 }, { 1.2, 2.0, 55 } } do
-		pieza("Veta", V(0.1, 1.3, 0.05),
-			en(v[1], v[2], -1.62) * CFrame.Angles(0, 0, math.rad(v[3])), PIEDRA)
-	end
-	pieza("Franja", V(3.4, 0.2, 0.1), en(0, 1.25, -1.63), ACERO)
-	pieza("Perilla", V(0.4, 0.6, 0.6), en(0, 0.9, -1.75) * CFrame.Angles(0, math.rad(90), 0),
-		NEGRO, Enum.PartType.Cylinder)
-	pieza("Tapa_mesa", V(4, 0.25, 3.4), en(0, 2.9, 0), ACERO, nil, true)
-
-	pieza("Paila", V(0.4, 2.9, 2.9), en(0.35, 3.2, 0) * ACOSTADO, ALUMINIO, Enum.PartType.Cylinder)
-	pieza("Aceite", V(0.1, 2.5, 2.5), en(0.35, 3.42, 0) * ACOSTADO, ACEITE, Enum.PartType.Cylinder)
-	for _, v in { { -0.2, -0.4 }, { 0.85, -0.2 }, { 0.25, 0.6 } } do
-		pieza("Bunuelo_frito", V(0.65, 0.65, 0.65), en(v[1], 3.5, v[2]), MASA, Enum.PartType.Ball)
-	end
-
-	-- bandeja alta a la izquierda, con sus soportes
-	for _, z in { -0.9, 0.9 } do
-		pieza("Soporte", V(0.25, 2, 0.25), en(-1.85, 3.9, z), ROJO)
-	end
-	pieza("Bandeja", V(1.8, 0.15, 2.4), en(-1.9, 4.9, 0), ACERO)
-	for _, z in { -1.2, 1.2 } do
-		pieza("Borde", V(1.8, 0.4, 0.12), en(-1.9, 5.1, z), ROJO)
-	end
-	for _, x in { -2.8, -1.0 } do
-		pieza("Borde", V(0.12, 0.4, 2.4), en(x, 5.1, 0), ROJO)
-	end
-	for _, v in { { -2.3, -0.6 }, { -1.55, 0 }, { -2.2, 0.65 } } do
-		pieza("Bunuelo_listo", V(0.7, 0.7, 0.7), en(v[1], 5.3, v[2]), MASA, Enum.PartType.Ball)
-	end
-
-	-- tapa recostada al lado derecho
-	local tapa = en(2.2, 1.6, 0) * CFrame.Angles(0, 0, math.rad(8))
-	pieza("Tapa", V(0.15, 2.8, 2.8), tapa, ACERO, Enum.PartType.Cylinder)
-	pieza("Pomo", V(0.3, 0.4, 0.4), tapa * en(0.2, 0, 0), NEGRO, Enum.PartType.Cylinder)
-
-	return modelo
-end
-
-local plantilla = armarPlantilla()
+local plantilla = Modelos.armar(1)
 plantilla.Parent = ReplicatedStorage -- el cliente la usa para la vista previa
 
 local colocar = Instance.new("RemoteEvent")
@@ -165,7 +89,7 @@ local function saltarBunuelos(freidora, cantidad)
 		local b = Instance.new("Part")
 		b.Shape = Enum.PartType.Ball
 		b.Size = Vector3.new(0.7, 0.7, 0.7)
-		b.Color = MASA
+		b.Color = Color3.fromHex("C9711F")
 		b.Material = Enum.Material.SmoothPlastic
 		b.CanCollide = false
 		b.CanQuery = false
@@ -189,7 +113,7 @@ local function freirAMano(jugador, freidora)
 	local actuales = jugador:GetAttribute("Bunuelos")
 	if typeof(actuales) ~= "number" then return end
 
-	local cantidad = POR_TOQUE
+	local cantidad = POR_TOQUE[freidora:GetAttribute("Nivel") or 1] or 1
 	if not jugador:GetAttribute("YaFrio") then
 		cantidad = PRIMERA_FRITURA
 	end
@@ -199,9 +123,39 @@ local function freirAMano(jugador, freidora)
 	saltarBunuelos(freidora, cantidad)
 end
 
+local function corto(n)
+	n = math.floor(n)
+	for _, u in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e4, "K" } } do
+		if n >= u[1] then
+			local v = n / u[1]
+			local t = v >= 100 and string.format("%d", v) or v >= 10 and string.format("%.1f", v) or string.format("%.2f", v)
+			return (t:gsub("%.?0+$", ""):gsub("%.", ",")) .. u[2]
+		end
+	end
+	local t = tostring(n):reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (t:gsub("^%.", ""))
+end
+
+local function actualizarNivelMax(jugador, carpeta)
+	local maximo = 0
+	for _, f in carpeta:GetChildren() do
+		maximo = math.max(maximo, f:GetAttribute("Nivel") or 1)
+	end
+	jugador:SetAttribute("NivelMax", maximo) -- lo escucha Inicio (paso: mejorar)
+	local barata = nil
+	for _, f in carpeta:GetChildren() do
+		local c = COSTO_MEJORA[f:GetAttribute("Nivel") or 1]
+		if c and (not barata or c < barata) then barata = c end
+	end
+	jugador:SetAttribute("CostoMejora", barata) -- la meta que muestra el cliente
+end
+
+local mejorar -- se define más abajo (usa la celebración)
+
 -- arma una freidora en "destino" dentro de la carpeta del negocio, sin validar ni cobrar
-local function ponerFreidora(jugador, carpeta, destino)
-	local freidora = plantilla:Clone()
+local function ponerFreidora(jugador, carpeta, destino, nivel)
+	nivel = nivel or 1
+	local freidora = Modelos.armar(nivel)
 	freidora:PivotTo(destino)
 	local aceite = freidora:FindFirstChild("Aceite")
 	local humo = Instance.new("ParticleEmitter")
@@ -238,8 +192,61 @@ local function ponerFreidora(jugador, carpeta, destino)
 		freirAMano(quien, freidora)
 	end)
 
+	-- mejorar: botón con el precio y una flecha verde que salta cuando alcanza la plata
+	local costo = COSTO_MEJORA[nivel]
+	if costo then
+		local subir = Instance.new("ProximityPrompt")
+		subir.Name = "Mejorar"
+		subir.ActionText = `Mejorar: {corto(costo)}`
+		subir.ObjectText = `Nivel {nivel + 1}: {Modelos.NOMBRES[nivel + 1]}`
+		subir.KeyboardKeyCode = Enum.KeyCode.F
+		subir.GamepadKeyCode = Enum.KeyCode.ButtonY
+		subir.HoldDuration = 0
+		subir.MaxActivationDistance = 14
+		subir.RequiresLineOfSight = false
+		subir.UIOffset = Vector2.new(0, 70) -- debajo de "Freír" para que no se tapen
+		subir.Parent = boton.Parent
+		subir.Triggered:Connect(function(quien)
+			mejorar(quien, freidora)
+		end)
+
+		local _, tam = freidora:GetBoundingBox()
+		local aviso = Instance.new("BillboardGui")
+		aviso.Name = "PuedeMejorar"
+		aviso.Size = UDim2.fromOffset(120, 46)
+		aviso.StudsOffsetWorldSpace = Vector3.new(0, tam.Y + 1.5, 0)
+		aviso.LightInfluence = 0
+		aviso.MaxDistance = 80
+		aviso.Enabled = false
+		local texto = Instance.new("TextLabel")
+		texto.BackgroundTransparency = 1
+		texto.Size = UDim2.fromScale(1, 1)
+		texto.Font = Enum.Font.FredokaOne
+		texto.TextScaled = true
+		texto.TextColor3 = Color3.fromHex("7CFF6B")
+		texto.Text = "¡MEJORAR!"
+		local borde = Instance.new("UIStroke")
+		borde.Color = Color3.fromHex("1E1512")
+		borde.Thickness = 3
+		borde.Parent = texto
+		texto.Parent = aviso
+		aviso.Parent = freidora.PrimaryPart
+		local function revisar()
+			aviso.Enabled = (jugador:GetAttribute("Plata") or 0) >= costo
+				and (jugador:GetAttribute("PasoInicio") or 0) ~= 1 -- no distrae del primer paso: freír
+		end
+		local c1 = jugador:GetAttributeChangedSignal("Plata"):Connect(revisar)
+		local c2 = jugador:GetAttributeChangedSignal("PasoInicio"):Connect(revisar)
+		freidora.Destroying:Connect(function() c1:Disconnect() c2:Disconnect() end)
+		revisar()
+		-- la flecha salta (en el cliente se ve suave; aquí basta un tween de ida y vuelta)
+		TweenService:Create(aviso, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ StudsOffsetWorldSpace = Vector3.new(0, tam.Y + 2.5, 0) }):Play()
+	end
+
 	freidora.Parent = carpeta
 	actualizarCosto(jugador, carpeta)
+	actualizarNivelMax(jugador, carpeta)
 	return freidora
 end
 
@@ -309,7 +316,7 @@ local function letrero(adornee, texto, color, alto, tam)
 	Debris:AddItem(b, 3)
 end
 
-local function celebrar(freidora, numero)
+local function celebrar(freidora, titulo, subtitulo)
 	local centro = Instance.new("Part")
 	centro.Name = "Celebracion"
 	centro.Anchored = true
@@ -376,10 +383,40 @@ local function celebrar(freidora, numero)
 	Debris:AddItem(brillo, 2)
 
 	-- 4. qué ganó, en grande y corto
-	letrero(centro, `¡FREIDORA {numero}!`, Color3.fromHex("FFD36B"), 5, Vector2.new(260, 60))
-	task.delay(0.35, letrero, centro, `+{POR_FREIDORA} buñuelo cada {SEGUNDOS} s`, Color3.new(1, 1, 1), 3, Vector2.new(240, 36))
+	letrero(centro, titulo, Color3.fromHex("FFD36B"), 5, Vector2.new(300, 60))
+	task.delay(0.35, letrero, centro, subtitulo, Color3.new(1, 1, 1), 3, Vector2.new(280, 36))
 
 	Debris:AddItem(centro, 3.5)
+end
+
+local function queGana(nivel)
+	local p = PRODUCCION[nivel] or 0
+	return p > 0 and `¡Fríe sola! +{p} cada {SEGUNDOS} s` or `+{POR_TOQUE[nivel]} por toque`
+end
+
+local ultimaMejora = {}
+mejorar = function(jugador, freidora)
+	local negocio = freidora.Parent and freidora.Parent.Parent
+	if not negocio or negocio.Name ~= "Negocio_" .. jugador.UserId then return end -- solo el dueño
+	if os.clock() - (ultimaMejora[jugador] or 0) < 0.5 then return end
+	ultimaMejora[jugador] = os.clock()
+	local nivel = freidora:GetAttribute("Nivel") or 1
+	local costo = COSTO_MEJORA[nivel]
+	if not costo then return end
+	local plata = jugador:GetAttribute("Plata")
+	if typeof(plata) ~= "number" or plata < costo then
+		local cuerpo = freidora:FindFirstChild("Cuerpo")
+		if cuerpo then
+			letrero(cuerpo, `Te faltan {corto(costo - (plata or 0))}`, Color3.fromHex("FF8A80"), 4, Vector2.new(220, 40))
+		end
+		return
+	end
+	jugador:SetAttribute("Plata", plata - costo)
+	local carpeta = freidora.Parent
+	local donde = freidora:GetPivot()
+	freidora:Destroy()
+	local nueva = ponerFreidora(jugador, carpeta, donde, nivel + 1)
+	celebrar(nueva, `¡NIVEL {nivel + 1}! {Modelos.NOMBRES[nivel + 1]}`, queGana(nivel + 1))
 end
 
 local ultimo = {}
@@ -425,13 +462,14 @@ colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
 	end
 
 	jugador:SetAttribute("Plata", plata - costo)
-	local freidora = ponerFreidora(jugador, carpeta, destino)
-	celebrar(freidora, n + 1)
+	local freidora = ponerFreidora(jugador, carpeta, destino, 1)
+	celebrar(freidora, `¡FREIDORA {n + 1}!`, queGana(1))
 end)
 
 Players.PlayerRemoving:Connect(function(jugador)
 	ultimo[jugador] = nil
 	ultimoToque[jugador] = nil
+	ultimaMejora[jugador] = nil
 end)
 
 while true do
@@ -440,9 +478,21 @@ while true do
 		local negocio = negocioDe(jugador)
 		local carpeta = negocio and negocio:FindFirstChild("Freidoras")
 		local actuales = jugador:GetAttribute("Bunuelos")
-		if carpeta and actuales and #carpeta:GetChildren() > 0 then
-			local hechos = #carpeta:GetChildren() * POR_FREIDORA * multiplicador(jugador)
-			jugador:SetAttribute("Bunuelos", actuales + hechos)
+		if carpeta and actuales then
+			local hechos = 0
+			for _, f in carpeta:GetChildren() do
+				local p = PRODUCCION[f:GetAttribute("Nivel") or 1] or 0
+				if p > 0 then
+					hechos += p
+					local aceite = f:FindFirstChild("Aceite")
+					local chispas = aceite and aceite:FindFirstChild("Chispas")
+					if chispas then chispas:Emit(4) end -- se nota que está friendo sola
+				end
+			end
+			hechos *= multiplicador(jugador)
+			if hechos > 0 then
+				jugador:SetAttribute("Bunuelos", actuales + hechos)
+			end
 		end
 	end
 end

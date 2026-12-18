@@ -4,7 +4,7 @@
 --   10-30 s llega su primer cliente y paga
 --   30-45 s meta a la vista: la segunda freidora y cuánto le falta
 --   45-60 s regalo: aceite turbo x2 por 2 minutos
---   1-2 min compra su segunda freidora y termina el tutorial
+--   1-2 min mejora su freidora a nivel 2 (fríe sola) y termina el tutorial
 -- Sin pop-ups ni textos largos: el cliente (Inicio.local.luau) solo muestra una pista corta.
 -- Cada paso queda en Analytics → Funnels (onboarding).
 local AnalyticsService = game:GetService("AnalyticsService")
@@ -22,7 +22,7 @@ local PASOS_FUNNEL = {
 	"Frió su primer buñuelo",
 	"Primer cliente pagó",
 	"Recibió el aceite turbo",
-	"Compró su segunda freidora",
+	"Mejoró su freidora a nivel 2",
 }
 
 local function registrar(jugador, paso)
@@ -99,8 +99,8 @@ local function empezar(jugador)
 		registrar(jugador, 4)
 	end)
 
-	-- 4. compra su segunda freidora
-	if not esperarAtributo(jugador, "Freidoras", function(v) return typeof(v) == "number" and v >= 2 end) then return end
+	-- 4. mejora su freidora a nivel 2 (desde ahí fríe sola)
+	if not esperarAtributo(jugador, "NivelMax", function(v) return typeof(v) == "number" and v >= 2 end) then return end
 	registrar(jugador, 5)
 	jugador:SetAttribute("PasoInicio", LISTO)
 	conexion:Disconnect()
