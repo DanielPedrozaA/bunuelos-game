@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local MAXIMO = 5
@@ -25,17 +26,54 @@ boton.Font = Enum.Font.FredokaOne
 boton.TextSize = 22
 boton.Parent = gui
 Instance.new("UICorner", boton).CornerRadius = UDim.new(1, 0)
+local escala = Instance.new("UIScale")
+escala.Parent = boton
+
+local ROJO = Color3.fromHex("A8432A")
+local GRIS = Color3.fromHex("6E625C")
 
 local fantasma = nil
 local destino = nil
 local giro = 0
 
+-- 12345 -> "12.345"
+local function formatear(n)
+	local s = tostring(math.floor(n))
+	return (s:reverse():gsub("(%d%d%d)", "%1."):reverse():gsub("^%.", ""))
+end
+
+local function costo()
+	local c = jugador:GetAttribute("CostoFreidora")
+	return typeof(c) == "number" and c or 0
+end
+
+local function alcanza()
+	return (jugador:GetAttribute("Plata") or 0) >= costo()
+end
+
+local alcanzabaAntes = false
 local function texto()
+	-- durante los primeros pasos del tutorial el botón no estorba (la UI aparece cuando hace falta)
+	local paso = jugador:GetAttribute("PasoInicio")
+	boton.Visible = paso ~= 1 and paso ~= 2
+	local cuantas = jugador:GetAttribute("Freidoras") or 0
 	if fantasma then
-		boton.Text = "CANCELAR  (R: girar)"
+		boton.Text = UserInputService.KeyboardEnabled and "CANCELAR  (R: girar)" or "CANCELAR"
+		boton.BackgroundColor3 = ROJO
+	elseif cuantas >= MAXIMO then
+		boton.Text = `FREIDORAS  {cuantas}/{MAXIMO}`
+		boton.BackgroundColor3 = GRIS
 	else
-		boton.Text = `FREIDORA  {jugador:GetAttribute("Freidoras") or 0}/{MAXIMO}`
+		local precio = costo()
+		boton.Text = precio > 0 and `FREIDORA  {formatear(precio)}` or "FREIDORA  GRATIS"
+		boton.BackgroundColor3 = alcanza() and ROJO or GRIS
+		-- salta cuando le empieza a alcanzar la plata
+		if alcanza() and not alcanzabaAntes then
+			escala.Scale = 1.2
+			TweenService:Create(escala, TweenInfo.new(0.5, Enum.EasingStyle.Elastic), { Scale = 1 }):Play()
+		end
 	end
+	alcanzabaAntes = alcanza()
 end
 
 local function cancelar()
@@ -48,7 +86,7 @@ local function cancelar()
 end
 
 local function empezar()
-	if (jugador:GetAttribute("Freidoras") or 0) >= MAXIMO then return end
+	if (jugador:GetAttribute("Freidoras") or 0) >= MAXIMO or not alcanza() then return end
 	fantasma = plantilla:Clone()
 	for _, p in fantasma:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -109,5 +147,7 @@ UserInputService.TouchTapInWorld:Connect(function(punto, usadoPorUI)
 	confirmar()
 end)
 
-jugador:GetAttributeChangedSignal("Freidoras"):Connect(texto)
+for _, atributo in { "Freidoras", "Plata", "CostoFreidora", "PasoInicio" } do
+	jugador:GetAttributeChangedSignal(atributo):Connect(texto)
+end
 texto()

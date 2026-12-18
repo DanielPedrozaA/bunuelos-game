@@ -2,6 +2,10 @@
 
 ## Pendientes
 
+- [ ] Probar el primer minuto en Studio y en un celular con `docs/pruebas-primer-minuto.md`.
+- [ ] Saltar el tutorial para quien ya lo completó (cuando exista el DataStore).
+- [ ] Sonidos de fritura y de caja (sin depender de ellos para entender).
+
 - [ ] Ejecutar `tools/generar_negocio.py` y `tools/generar_bunuelos.py` en
       Blender para comprobar las rutas nuevas.
 - [ ] Resolver las preguntas abiertas de `docs/diseno.md`.
