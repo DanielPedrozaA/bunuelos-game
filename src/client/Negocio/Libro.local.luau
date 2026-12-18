@@ -217,7 +217,7 @@ local binds = {}
 local arrastre = nil
 
 local function disponible()
-	return attr("PasoInicio", 1) == 0 -- no hay menús en el primer minuto
+	return true -- el botón se ve siempre (antes aparecía al terminar el tutorial)
 end
 
 local function menosAnimacion()
