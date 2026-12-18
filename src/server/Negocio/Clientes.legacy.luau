@@ -335,6 +335,7 @@ local function traerCliente(jugador)
 			-- con freidoras mejores llegan clientes con más hambre
 			local nivel = math.clamp(jugador:GetAttribute("NivelMax") or 1, 1, 5)
 			local pide = math.random(COMPRA_MIN, COMPRA_MAX) * (1 + (nivel - 1) * 2)
+				* (jugador:GetAttribute("MultEtapa") or 1) -- cada etapa (renacer) vende x1000
 			local pedido = cabeza and globo(cabeza, string.format(PIDEN[math.random(#PIDEN)], pide))
 			task.wait(0.7)
 			if pedido then pedido:Destroy() end

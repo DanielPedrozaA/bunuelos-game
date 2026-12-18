@@ -182,12 +182,26 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
   `Producidos`) cae un buñuelo gigante del cielo sobre la montaña, llueven buñuelos,
   confeti, letrero "¡1K BUÑUELOS FRITOS!" y premio en plata igual a la meta.
 - **Celebración al comprar freidora**: rebote, chispas, confeti, destello y letrero.
+- **Freidoras nivel 1 a 5** (`ModelosFreidora.luau`): paila de barro, paila de gas,
+  freidora doble, industrial con banda y mega freidora dorada. El nivel 1 fríe solo
+  a mano; desde el 2 fríe sola. Botón Mejorar con aviso verde cuando alcanza.
+- **Caja registradora** (`Caja.legacy.luau`): los clientes pagan en la caja y el
+  jugador cobra; un cajero (2.000) cobra solo.
+- **Clientes**: piden con globo, saltan al recibir, la mitad se queda a comer en
+  las mesas. Con mejores freidoras llegan más y con más hambre.
+- **Pantallas vivas** (`Pantallas.local.luau`): televisor con buñuelos fritos y
+  la etapa, tablero de menú con precio, ventas y próxima mejora.
+- **Banda transportadora** (`Banda.legacy.luau`): 3 niveles, x1,5 / x2 / x3 a lo
+  que fríen solas; los buñuelos viajan hasta la montaña.
+- **Renacer** (`Renacer.legacy.luau`): con 1M de plata pasa a la etapa 2
+  (Panadería) y cada etapa multiplica producción y ventas x1000. Se reinician
+  plata, freidoras y banda; se quedan la montaña, el total frito y el cajero.
+- **Guardado** (`Guardado.legacy.luau`): DataStore `Progreso_v1`.
 
 **Siguiente**
 
-- Modelos de las etapas 2 a 4 (empezar por la banda transportadora: buñuelos que
-  viajan de la freidora a la montaña).
-- Renacer y la primera zona nueva.
+- Zona nueva por etapa (hoy la etapa cambia números y nombre, no el edificio).
+- Modelos de Blender en el juego (falta permiso para subir assets al grupo).
 - Colores más vivos en los niveles 2 a 4 de freidora y vitrina (hoy son grises).
 
 ## Enganche y metas

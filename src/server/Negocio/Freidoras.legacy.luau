@@ -117,7 +117,7 @@ local function freirAMano(jugador, freidora)
 	if not jugador:GetAttribute("YaFrio") then
 		cantidad = PRIMERA_FRITURA
 	end
-	cantidad *= multiplicador(jugador)
+	cantidad *= multiplicador(jugador) * (jugador:GetAttribute("MultEtapa") or 1) -- Renacer.legacy.luau
 	jugador:SetAttribute("Bunuelos", actuales + cantidad)
 	jugador:SetAttribute("YaFrio", true) -- Inicio y Clientes escuchan este atributo
 	saltarBunuelos(freidora, cantidad)
@@ -512,7 +512,8 @@ while true do
 			end
 			-- la banda transportadora (Banda.legacy.luau) multiplica lo que fríen solas
 			local banda = jugador:GetAttribute("MultBanda")
-			hechos = math.floor(hechos * multiplicador(jugador) * (typeof(banda) == "number" and banda or 1))
+			hechos = math.floor(hechos * multiplicador(jugador) * (typeof(banda) == "number" and banda or 1)
+				* (jugador:GetAttribute("MultEtapa") or 1))
 			if hechos > 0 then
 				jugador:SetAttribute("Bunuelos", actuales + hechos)
 			end

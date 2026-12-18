@@ -81,7 +81,13 @@ end
 
 local function armarTv(tv, centro)
 	local f = pantalla(tv, centro, Color3.fromHex("14213D"))
-	texto(f, { Size = UDim2.fromScale(0.9, 0.22), Position = UDim2.fromScale(0.05, 0.06), Text = "BUÑUELOS FRITOS", TextColor3 = DORADO })
+	local titulo = texto(f, { Size = UDim2.fromScale(0.9, 0.22), Position = UDim2.fromScale(0.05, 0.06), Text = "BUÑUELOS FRITOS", TextColor3 = DORADO })
+	local function etapa()
+		local e = jugador:GetAttribute("Etapa") or 1
+		titulo.Text = e > 1 and `ETAPA {e}: {string.upper(jugador:GetAttribute("NombreEtapa") or "")}` or "BUÑUELOS FRITOS"
+	end
+	jugador:GetAttributeChangedSignal("Etapa"):Connect(etapa)
+	etapa()
 	local numero = texto(f, { Size = UDim2.fromScale(0.9, 0.42), Position = UDim2.fromScale(0.05, 0.3), Text = "0" })
 	local abajo = texto(f, { Size = UDim2.fromScale(0.9, 0.16), Position = UDim2.fromScale(0.05, 0.78), TextColor3 = Color3.fromHex("7CFF6B") })
 	local franja = Instance.new("Frame")
