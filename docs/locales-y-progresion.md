@@ -17,12 +17,16 @@ además se siente chico y apretado.
 contigo.** El tema es la panadería colombiana: se empieza en una panadería de
 barrio y se termina en una cadena gigante, inspirada en las panaderías famosas
 del país (como Pan Pa' Ya) pero con nombre y marca propios. El local es la meta grande que siempre se ve; dentro de cada local
-hay muchas mejoras chicas que llevan hasta la siguiente mudanza.
+hay muchas compras chicas que llevan hasta la siguiente mudanza.
 
-Funciona como el ayuntamiento de Clash of Clans: **el local pone el tope** de
-cuántas piezas caben y hasta qué nivel se pueden mejorar. Así hay un solo
-camino claro: mejorar todo lo que el local permite → mudarse → se abren más
-espacios y más niveles.
+**El local pone el espacio, no un número de piezas.** Puedes comprar tantas
+máquinas como quieras; las compradas van a tu **inventario** y tú pones y
+quitas las que quieras. Solo las que están puestas dentro del local producen
+buñuelos. Cada máquina es un objeto distinto por nivel: la de nivel 1 no sube a
+nivel 2, se compra la de nivel 2 aparte y se pone en su lugar (decidido el 18
+de diciembre de 2026).
+Así hay un solo camino claro: llenar el local con máquinas cada vez mejores →
+mudarse → hay más espacio para más y mejores.
 
 ## Historia de origen
 
@@ -80,13 +84,13 @@ hincha con camiseta amarilla.
 
 ## La escalera de locales
 
-| # | Local | Cómo se ve | Generador nuevo | Topes | Mudanza (plata) | Llega a los (aprox.) |
+| # | Local | Cómo se ve | Generador nuevo | Espacio | Mudanza (plata) | Llega a los (aprox.) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Panadería de barrio** | Panaderia esquinera colombiana: cortina metálica, letrero pintado a mano, vitrina con buñuelos y pandebonos, 2 mesitas | Paila (freidora nv 1-2) | 2 freidoras, 1 vitrina, 2 mesitas | inicio | 0 min |
-| 2 | **Panadería con cafetería** | Más ancha, mostrador largo, tinto y avena, 4 mesas | Freidora nv 3, caja y cajero | 4 freidoras, 4 mesas | 5K | 8-10 min |
-| 3 | **Panadería grande** | Dos pisos con terraza, vitrina larga, luces, estilo de cadena famosa con marca propia | Freidora nv 4-5, banda | 8 freidoras, 10 mesas, decoración | 150K | 35-45 min |
-| 4 | **Cocina con máquinas** | Panadería industrial con ventanal: se ve la producción desde la calle | Amasadora, horno rotativo, bandas largas | 6 máquinas, 16 mesas | 5M | 2-3 h (día 1-2) |
-| 5 | **Fábrica gigante** | Nave enorme con silos, chimeneas que escupen buñuelos, máquinas gigantes | Máquinas gigantes (volcán de aceite, buñuelera de 3 pisos) | Sin tope práctico (tope técnico para Android) | 500M | día 3+ |
+| 1 | **Panadería de barrio** | Panaderia esquinera colombiana: cortina metálica, letrero pintado a mano, vitrina con buñuelos y pandebonos, 2 mesitas | Paila (freidora nv 1-2) | Chico: caben unas 2 freidoras, 1 vitrina y 2 mesitas | inicio | 0 min |
+| 2 | **Panadería con cafetería** | Más ancha, mostrador largo, tinto y avena, 4 mesas | Freidora nv 3, caja y cajero | Mediano: unas 4 freidoras y 4 mesas | 5K | 8-10 min |
+| 3 | **Panadería grande** | Dos pisos con terraza, vitrina larga, luces, estilo de cadena famosa con marca propia | Freidora nv 4-5, banda | Grande: unas 8 freidoras, 10 mesas y decoración | 150K | 35-45 min |
+| 4 | **Cocina con máquinas** | Panadería industrial con ventanal: se ve la producción desde la calle | Amasadora, horno rotativo, bandas largas | Muy grande: unas 6 máquinas grandes y 16 mesas | 5M | 2-3 h (día 1-2) |
+| 5 | **Fábrica gigante** | Nave enorme con silos, chimeneas que escupen buñuelos, máquinas gigantes | Máquinas gigantes (volcán de aceite, buñuelera de 3 pisos) | Enorme (el tope es técnico, por Android) | 500M | día 3+ |
 
 - **Cada local es otro edificio, más grande**, en un terreno que también crece.
   El local 5 tiene que dar "wow" de escala: el jugador se ve chiquito al lado
@@ -122,29 +126,29 @@ meta siempre visible, y los saltos se van alargando sin quedar nunca más de
 
 | Momento | Qué se desbloquea |
 | --- | --- |
-| 0-1 min | Fríe a mano, primer cliente, mejora la paila a nivel 2 |
+| 0-1 min | Fríe a mano, primer cliente, compra la paila de nivel 2 |
 | 1-5 min | 2ª freidora, vitrina nv 2, primer butaco extra |
 | 5-10 min | Barra "¡Múdate al local!" casi llena → **mudanza 1** |
-| 10-40 min | Mejora cada 1-3 min: freidoras 3 y 4, mesas, caja, cajero, decoración |
+| 10-40 min | Compra algo cada 1-3 min: freidoras de nivel 3 y 4, mesas, caja, cajero, decoración |
 | ~40 min | **Mudanza 2** (local grande) |
-| 40 min-2 h | Banda, freidora dorada, empleados, terraza, mejoras cada 3-5 min |
+| 40 min-2 h | Banda, freidora dorada, empleados, terraza, una compra cada 3-5 min |
 | día 1-2 | **Mudanza 3** (cocina con máquinas): generadores nuevos, otra forma de producir |
 | día 3+ | **Mudanza 4** (fábrica gigante) y luego el juego sin fin |
 
 Cada local tiene entre **10 y 15 compras** antes de la mudanza, para que haya
-muchas mejoras chicas y seguidas.
+muchas compras chicas y seguidas.
 
 ## Mejoras por local
 
 | Local | Producción | Ventas | Vida y decoración |
 | --- | --- | --- | --- |
-| Panadería de barrio | Paila nv 1→2, 2ª paila | Bandeja → vitrina nv 2 | Letrero, mesitas, pandebonos en la vitrina |
-| Panadería con cafetería | Freidoras nv 3, hasta 4 freidoras | Vitrina nv 3, caja, cajero | Mesas, cuadros, plantas, letrero |
-| Panadería grande | Freidoras nv 4-5, banda nv 1-3 | Vitrina nv 4-5, mesero | Terraza, luces, nevera, café y avena |
+| Panadería de barrio | Comprar paila nv 2, 2ª paila | Bandeja → vitrina nv 2 | Letrero, mesitas, pandebonos en la vitrina |
+| Panadería con cafetería | Comprar freidoras nv 3 | Vitrina nv 3, caja, cajero | Mesas, cuadros, plantas, letrero |
+| Panadería grande | Comprar freidoras nv 4-5, banda nv 1-3 | Vitrina nv 4-5, mesero | Terraza, luces, nevera, café y avena |
 | Cocina con máquinas | Amasadora → horno rotativo → línea con banda | Mostrador largo, 2 cajas | Ventanal, uniformes, empleados por nivel |
 | Fábrica gigante | Máquinas gigantes, silos, volcán de aceite | Camiones que despachan | Chimeneas, luces, montaña enorme |
 
-Todas las mejoras siguen `docs/mejoras-y-skins.md`: **cada nivel cambia la
+Todas las máquinas siguen `docs/mejoras-y-skins.md`: **cada nivel cambia la
 silueta** y las skins solo cambian el material.
 
 ## Vida, no solo brillo
@@ -155,8 +159,8 @@ Todo lo que el jugador compró se tiene que mover, como en Clash of Clans:
   buñuelo, la amasadora gira, el horno abre y cierra, la banda corre.
 - **Empleados trabajando**: el freidor revuelve, el cajero cobra, el mesero
   lleva bandejas. Los clientes comen en las mesas y se van contentos.
-- **Mejorar se ve**: andamio y martillazos unos segundos, la pieza se estira y
-  rebota (squash and stretch) y sale con su forma nueva.
+- **Comprar se ve**: la máquina nueva llega en una caja, se abre con un
+  rebote (squash and stretch) y empieza a trabajar al instante.
 - **La plata vuela**: monedas que saltan de la caja al contador.
 - Reglas para Android barato (de `AGENTS.md`): animaciones con Tween y
   ancladas, efectos de un golpe (`Emit`), nada de física, y las animaciones
@@ -170,15 +174,19 @@ Dentro de cada local el jugador acomoda sus cosas como quiera.
   tres botones grandes: mover (flechas), girar (90°) y guardar (caja).
 - **Cuadrícula** de 2 studs: la pieza se arrastra con el dedo y se ve verde si
   cabe y roja si no. Nada de teclas: todo con el dedo y con control.
-- **Inventario**: lo que se guarda o lo que no cabe espera en una caja y se
-  saca cuando haya espacio.
+- **Inventario**: todo lo que compras llega al inventario. Pones y quitas
+  piezas cuando quieras; lo que no cabe o no usas espera ahí. **Solo las
+  máquinas puestas en el local producen.** Así el jugador decide qué rinde más
+  en el espacio que tiene.
 - **Todo se puede mover**: freidoras, caja, vitrina y mostrador también, no
   solo la decoración. Los clientes buscan la caja donde esté.
 - **Skins y personalización visual**: en modo decorar, tocar una pieza deja
   cambiarle la skin (freidora de lava, vitrina acuario...) sin cambiar su
   nivel. Más adelante: piso, paredes, letrero y colores del local.
 - **Plano por defecto** solo si el jugador toca "Acomodar solo".
-- **Tope de piezas por local** (por definir con pruebas en Android).
+- **Sin tope de piezas por compra, solo el espacio del local.** Si en pruebas
+  en Android vemos que muchas piezas lo calientan, se pone un tope técnico (por
+  definir).
 
 ## Tutorial casi sin texto
 
@@ -195,10 +203,12 @@ Para niños chiquitos que no leen bien:
 
 El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
 
-- **Lo principal pasa en el mundo**: tocar una pieza muestra su botón
-  "Mejorar" con precio, como en Clash. El libro es para comprar cosas nuevas.
-- **3 pestañas con ícono**: Comprar 🛒, Mejorar ⬆️, Metas ⭐. Equipo va dentro
-  de Comprar; la bóveda se abre tocándola en el local.
+- **Todo se compra en el libro**, cada nivel de cada máquina como un producto
+  aparte. Tocar una pieza en el mundo solo sirve para moverla, girarla o
+  guardarla; ya no hay botón "Mejorar".
+- **3 pestañas con ícono**: Comprar 🛒 (máquinas por nivel, decoración,
+  equipo), Inventario 🎒 (todo lo que tienes: poner y quitar del local) y Metas ⭐. La bóveda se
+  abre tocándola en el local.
 - **Una sola recomendación grande** arriba de cada pestaña ("¡Siguiente!") con
   brillo verde; lo demás más chico debajo.
 - Cada tarjeta: dibujo grande, precio, y una barra de lo que falta si no
@@ -245,5 +255,5 @@ El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
 1. Panadería de barrio y panadería con cafetería, con la mudanza (lo que ve el 100% de los jugadores).
 2. Modo decorar con cuadrícula y plano por defecto.
 3. Animaciones en reposo de las piezas que ya existen.
-4. Libro simplificado a 3 pestañas y botón Mejorar en el mundo.
+4. Libro simplificado a 3 pestañas, con cada nivel de máquina como compra aparte.
 5. Local grande, cocina con máquinas y fábrica, uno por PR.

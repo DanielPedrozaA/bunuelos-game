@@ -87,3 +87,7 @@ El renacer sale del camino principal: solo se abre después de la fábrica gigan
 ## 2026-12-18: el buñuelo dragón no entra; el primer diseño es para aprender el proceso
 
 El diseño del buñuelo dragón legendario no fue aprobado por la gente, así que no entra al catálogo. Se busca otro diseño cuyo objetivo es dejar probado y documentado el proceso de hacer un buñuelo (ficha, modelo en Blender, exportación, importación, pruebas), empezando por uno común barato y luego uno raro con brillo. El catálogo será de 50 diseños en 7 rarezas (12, 10, 8, 6, 6, 6 y 2); las probabilidades y valores son provisionales. Motivo: el dragón (12.898 triángulos, 49 huesos) no escala a 50 diseños en celulares baratos. Detalle en `docs/desarrollo-bunuelos.md`.
+
+## 2026-12-18: cada nivel de máquina se compra aparte, sin tope de cantidad
+
+Una máquina no se mejora en el lugar: la de nivel 1 es un objeto distinto a la de nivel 2, y para tener la de nivel 2 se compra aparte. Lo comprado va a un inventario del que el jugador pone y quita piezas cuando quiera; solo las máquinas puestas en el local generan buñuelos. Tampoco hay tope de cuántas máquinas se pueden tener; el límite es que quepan en el local (y el tope técnico de Android). Reemplaza las mejoras en el lugar al estilo Clash of Clans y los topes de piezas por local. Impacto en código y hoja de balance en `docs/balance.md`.

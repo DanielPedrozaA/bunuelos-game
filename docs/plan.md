@@ -75,6 +75,7 @@ MVP con niños.**
       atuendo, libro, banda, renacer. Anotar bugs.
 - [ ] Medir FPS y temperatura en el Android viejo (`docs/pruebas-android.md`).
 - [ ] Decidir los choques del punto 6.
+- [ ] Cambiar el código a "cada nivel se compra aparte, sin tope" (ver `docs/balance.md`).
 
 ## Fase 1: MVP para probar con niños (2 a 3 semanas)
 
@@ -83,14 +84,17 @@ Solo esto:
 - **Panadería de barrio heredada del abuelo** y una mudanza a la panadería
   con cafetería.
 - **El jugador nombra su panadería** (letrero con su nombre).
-- **Freidoras niveles 1 a 5 que fríen solas**; tocar fríe más rápido.
+- **Freidoras niveles 1 a 5 que fríen solas**; tocar fríe más rápido. Cada nivel
+  es una máquina que se compra aparte y va al inventario; la pones y quitas del
+  local cuando quieras y solo las puestas producen. No se sube de nivel en el
+  lugar. Sin tope de cantidad, solo el espacio.
 - **Clientes que compran solos** en la vitrina; el cajero llega temprano y es **tu primo**, que viene a ayudarte con la panadería del abuelo.
   No hay que atender a mano: les pareció aburrido ("meh").
 - **Rarezas básicas:** común, dorado y arcoíris. Saltan de la freidora y hay
   que ir a recogerlos; valen mucho más y se exhiben en la vitrina. *Les gusta, pero falta pensarlo más: cómo salen, cuánto valen y cómo se ven (por definir antes de construir).*
 - **Montaña, metas y celebraciones** (ya existen).
 - **Ganancias sin conexión** con pantalla "Mientras no estabas".
-- **Libro de 3 pestañas** y botón Mejorar al tocar la pieza.
+- **Libro de 3 pestañas** (Comprar, Inventario, Metas): cada nivel de máquina es una compra aparte.
 - **Guardado** que funcione.
 - **Tutorial con muy poco texto:** puede tener texto, pero poco y muy claro, apoyado en flechas, brillo y la mano animada.
 
