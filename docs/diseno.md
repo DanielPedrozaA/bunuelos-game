@@ -60,9 +60,11 @@ Hay dos líneas de crecimiento que se equilibran entre sí:
 
 - **Producción:** más freidoras y de mejor nivel. Cada nivel es una máquina
   distinta que se compra aparte y va al inventario; el jugador pone y quita las
-  que quiera, y solo las que están puestas en el local producen. No se "sube"
-  una existente (decidido el 18 de diciembre de 2026). El límite es el espacio
-  del local, no un número de máquinas.
+  que quiera, y solo las que están puestas en el local producen. El nivel de
+  una máquina nunca cambia (decidido el 18 de diciembre de 2026). La única
+  mejora que tiene una máquina es **producir más** y **producir más rápido**
+  (ver `docs/mejoras-y-skins.md`). El límite es el espacio del local, no un
+  número de máquinas.
 - **Ventas:** más clientes, más mostrador, mejor precio.
 
 Si solo se mejora una, la otra se vuelve el cuello de botella. Esa tensión es lo que da decisiones al jugador.
@@ -257,8 +259,17 @@ Ideas del 18 de diciembre de 2026. Cuándo entra cada una está en `docs/plan.md
 
 **Rarezas**
 
-- Cada tanda puede sacar un buñuelo raro: común, dorado, arcoíris, épico,
-  legendario, mítico (por ejemplo, el buñuelo mariposa arcoíris).
+- Hay **siete rarezas** (decidido el 18 de diciembre de 2026): Común, Poco
+  común, Raro, Épico, Legendario, Mítico y OG (en inglés: Common, Uncommon,
+  Rare, Epic, Legendary, Mythical, OG). Cada tanda puede sacar un buñuelo de
+  cualquiera, con más suerte según la freidora (por ejemplo, el buñuelo
+  mariposa arcoíris). Cantidades y probabilidades: `docs/desarrollo-bunuelos.md`.
+- **El color de la rareza es aparte del color del buñuelo.** La rareza se
+  muestra con su propio color (letrero, borde y brillo); el buñuelo tiene el suyo.
+  Por ejemplo, el dragón era verde y Legendario: verde era su pintura, y su
+  rareza se leía por el color de rareza. Colores de rareza (propuesta, siguen
+  los de las freidoras): Común gris, Poco común verde, Raro azul, Épico morado,
+  Legendario dorado, Mítico rojo y OG arcoíris animado.
 - La freidora de nivel 1 saca casi solo comunes; la de último nivel puede sacar
   legendarios y míticos. Así mejorar también es mejorar la suerte.
 - Los raros saltan de la freidora y hay que ir a recogerlos. Dan mucha plata,

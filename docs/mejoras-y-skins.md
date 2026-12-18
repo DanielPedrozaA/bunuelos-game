@@ -11,6 +11,18 @@ en el lugar al estilo Clash of Clans. No hay tope de cuántas puedes comprar:
 el límite es el espacio del local para las que pones. Cada nivel sigue cambiando la forma de manera evidente.
 Las skins son aparte: cambian el material y el color, nunca el nivel.
 
+## Lo único que se mejora en una máquina
+
+El nivel no cambia nunca. Cada máquina puesta tiene solo dos mejoras, que se
+pagan con plata (decidido el 18 de diciembre de 2026):
+
+- **Producción:** produce más buñuelos por tanda.
+- **Velocidad:** produce más seguido.
+
+Cuántos pasos tiene cada mejora, cuánto suben y cuánto cuestan está por decidir
+(se anotan en `docs/balance.md` y en la hoja de balance). Las mejoras son de esa
+máquina; si la guardas en el inventario, se queda con ellas.
+
 ## Reglas visuales
 
 - **El nivel cambia la silueta.** De un nivel al siguiente cambian el tamaño,
@@ -42,6 +54,9 @@ Rediseño 18 dic 2026: las freidoras se rediseñan una por una en `tools/disenio
 Skins: lava, hielo, oro, caldero de bruja, neón.
 
 ## Vitrina (capacidad de venta y lo que se puede robar)
+
+**Pendiente:** diseñar niveles distintos de vitrina, uno por uno, como las
+freidoras (lo hace el hilo de diseño; ver `tools/disenio/README.md`).
 
 | Nivel | Modelo | Capacidad (provisional) |
 | --- | --- | --- |
@@ -87,6 +102,7 @@ Los niveles 2 y 4 son intermedios entre las columnas.
 ## Por decidir
 
 - Precio de cada máquina por nivel y cómo sube al comprar varias del mismo nivel.
+- Pasos, efecto y costo de las mejoras de producción y de velocidad.
 - Si el local desbloquea qué niveles aparecen en la tienda (por ejemplo, nv 4 y 5 solo desde la panadería grande).
 - Si se pueden vender las máquinas del inventario (devolver parte de la plata) o solo guardarlas.
 - Cuántas skins por pieza en el lanzamiento.
