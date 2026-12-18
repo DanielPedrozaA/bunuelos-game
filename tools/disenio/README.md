@@ -7,6 +7,8 @@ Blender que la arma desde cero. Así se puede rehacer y ajustar sin perder nada.
   `Freidora_N1` con animación en bucle (aceite que burbujea, llamas, vapor).
 - `freidora_n2.py`: freidora nivel 2, "La paila a gas". Arma la colección
   `Freidora_N2`.
+- `freidora_n3.py`: freidora nivel 3, "La freidora doble". Arma la colección
+  `Freidora_N3`.
 - `exportar.py <script> <carpeta> <Nombre>`: guarda `art/blender/<nombre>.blend`
   y `art/export/<nombre>.fbx` (fusionado por grupo, en studs, sin los grupos FX).
 - `icono.py` + `contorno.py`: ícono para el libro de la tienda (512 px, fondo
