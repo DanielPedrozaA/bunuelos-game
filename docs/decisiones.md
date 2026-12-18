@@ -67,3 +67,7 @@ Usan el avatar y el nombre de amigos del jugador de Roblox, como en Lowball o Dr
 ## 2026-12-18: el progreso es mudarse a locales cada vez más grandes
 
 Cada etapa es un local nuevo y más grande (panadería de barrio → panadería con cafetería → panadería grande → cocina con máquinas → fábrica gigante), con tema de panadería colombiana inspirado en Pan Pa' Ya pero con marca propia. Todo lo que el jugador compró es suyo y viaja con él; en el local nuevo decide dónde va cada cosa (freidoras, caja, vitrina, mesas) y le pone skins. Ajusta la decisión de "seis tamaños": siguen sin carrito, ahora son cinco locales. Motivo: la progresión confundía y el local se sentía chico; mudarse da una meta grande y clara. Detalle en `docs/locales-y-progresion.md`.
+
+## 2026-12-18: identidad de panadería colombiana con humor, marca propia
+
+La panadería es una parodia reconocible de las panaderías famosas colombianas (estilo Pan Pa' Ya), con memes y chistes, pero con nombre, logo y colores propios: un reclamo de marca puede bajar el juego de Roblox. Los clientes NPC llevan atuendos típicos (sombrero vueltiao, ruana, carriel, mochila wayuu) en tono de chiste cariñoso.

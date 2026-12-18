@@ -5,17 +5,20 @@
 -- hay suficientes buñuelos, el cliente espera (hay que freír más).
 -- Con el cajero contratado (Caja.legacy.luau) la fila se atiende sola.
 -- Algunos tienen el avatar de amigos del jugador ("¡yo conozco a ese!").
+-- Casi todos llegan vestidos con algo típico colombiano (Atuendos.luau).
 -- El servidor decide cuánto compran y cuánto pagan.
 local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
 local ServerStorage = game:GetService("ServerStorage")
 local Debris = game:GetService("Debris")
+local Atuendos = require(script.Parent:WaitForChild("Atuendos"))
 
 local PRECIO = 10            -- plata por buñuelo
 local COMPRA_MIN, COMPRA_MAX = 1, 3
 local CADA = 6               -- segundos entre clientes
 local MAX_ACTIVOS = 2        -- clientes a la vez por negocio al empezar (sube con el nivel, tope 4)
 local PROB_AMIGO = 0.6       -- probabilidad de que el cliente sea un amigo del jugador
+local PROB_ATUENDO_AMIGO = 0.5 -- los vecinos siempre llegan con atuendo típico; los amigos, a veces
 local VIDA_MAXIMA = 150      -- segundos; si se enreda en el camino, desaparece
 local PACIENCIA = 30         -- segundos que espera el primero de la fila (en el tutorial, sin límite)
 local PROPINA = 0.5          -- si lo atiende antes de gastar la mitad de la paciencia
@@ -66,7 +69,7 @@ local function crearCuerpo(jugador)
 		local amigo = amigos[math.random(#amigos)]
 		local ok, modelo = pcall(Players.CreateHumanoidModelFromUserId, Players, amigo.id)
 		if ok and modelo then
-			return modelo, amigo.nombre
+			return modelo, amigo.nombre, true
 		end
 	end
 	local descripcion = Instance.new("HumanoidDescription")
@@ -345,7 +348,7 @@ local function traerCliente(jugador)
 	if not acera or not fila or not puestoFila(negocio, 1) then return end
 
 	activos[jugador] = (activos[jugador] or 0) + 1
-	local cuerpo, nombre = crearCuerpo(jugador)
+	local cuerpo, nombre, esAmigo = crearCuerpo(jugador)
 	if not cuerpo or not negocio.Parent then
 		if activos[jugador] then activos[jugador] -= 1 end
 		if cuerpo then cuerpo:Destroy() end
@@ -354,6 +357,9 @@ local function traerCliente(jugador)
 	local humano = cuerpo:FindFirstChildOfClass("Humanoid")
 	local raiz = cuerpo:FindFirstChild("HumanoidRootPart")
 	humano.DisplayName = nombre
+	if not esAmigo or math.random() < PROB_ATUENDO_AMIGO then
+		pcall(Atuendos.vestir, cuerpo) -- si algo falla, el cliente llega sin atuendo
+	end
 	humano.WalkSpeed = 12
 	humano.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Subject
 
