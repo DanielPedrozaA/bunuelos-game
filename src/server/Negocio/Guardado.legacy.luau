@@ -88,6 +88,7 @@ local function foto(jugador)
 		ventas = numero(jugador:GetAttribute("Ventas")),
 		cajero = jugador:GetAttribute("Cajero") == true,
 		banda = 0,
+		etapa = jugador:GetAttribute("Etapa") or 1,
 		freidoras = {},
 	}
 	local banda = negocio:FindFirstChild("Banda")

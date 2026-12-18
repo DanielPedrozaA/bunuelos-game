@@ -228,6 +228,15 @@ local function montar(jugador)
 	estado[jugador] = { modelo = modelo, base = base }
 end
 
+-- al renacer la banda vuelve a ser silueta (Renacer.legacy.luau)
+game:GetService("ServerStorage"):WaitForChild("Renacio").Event:Connect(function(jugador)
+	local e = estado[jugador]
+	if not e or not e.modelo.Parent then return end
+	jugador:SetAttribute("MultBanda", 1)
+	local cartel = armar(e.modelo, e.base, 0)
+	ponerBoton(jugador, cartel, 0)
+end)
+
 Players.PlayerAdded:Connect(montar)
 for _, jugador in Players:GetPlayers() do task.spawn(montar, jugador) end
 Players.PlayerRemoving:Connect(function(jugador)
