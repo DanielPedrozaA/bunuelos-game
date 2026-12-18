@@ -54,7 +54,7 @@ Los números son grandes a propósito, con un estilo "brainrot": costos y gananc
 
 Cada jugador tiene su propio terreno, y dentro de él construye su local; comprar un local más grande es la meta principal de progreso.
 
-Cada tamaño de local deja más espacio para freidoras, mesas y decoración. Son seis tamaños, y todos son locales físicos con mesas, no carritos ni puestos. Los nombres y las dimensiones de cada uno están por definir.
+Cada tamaño de local deja más espacio para freidoras, mesas y decoración. Decidido el 18 de diciembre de 2026: son cinco locales a los que el jugador se muda (carrito, local pequeño, local grande, cocina con máquinas y fábrica gigante), llevando todas sus cosas y acomodándolas como quiera. La propuesta completa está en `docs/locales-y-progresion.md`.
 
 La meta final es tener el local más grande y con mayor producción de todos.
 
@@ -254,7 +254,7 @@ El 17 de diciembre de 2026 se acordaron estas decisiones de diseño (el detalle 
 | Raids | Contra jugadores conectados y desconectados |
 | Terreno | Se puede visitar y ayudar en el terreno de otros |
 | Protección | Escudo que se compra con plata del juego o con Robux |
-| Locales | Seis tamaños, todos locales físicos con mesas |
+| Locales | Cinco locales, del carrito a la fábrica gigante; las cosas del jugador se mudan con él (18 dic) |
 | Robux | Decoración exclusiva, pases de producción, terrenos o locales más grandes |
 | Números | Valores muy grandes, estilo "brainrot", para sentir mucha plata |
 
