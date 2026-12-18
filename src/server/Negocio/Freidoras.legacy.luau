@@ -1,11 +1,18 @@
 -- Freidoras: el jugador las coloca en su lote y hacen buñuelos solas.
--- El servidor arma el modelo, valida dónde se pone y decide la producción.
+-- También se puede freír a mano tocando una freidora ("Freír").
+-- El servidor arma el modelo, valida dónde se pone, cobra y decide la producción.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local MAXIMO = 5           -- freidoras por jugador
 local SEGUNDOS = 5         -- cada cuanto produce
 local POR_FREIDORA = 1     -- bunuelos por freidora en cada ciclo
+local POR_TOQUE = 1        -- bunuelos al freír a mano
+local PRIMERA_FRITURA = 6  -- la primera vez sale una tanda grande (momento "wow")
+local ESPERA_TOQUE = 0.35  -- segundos entre frituras a mano
+-- precio de la freidora numero N; la primera la regala el tutorial (Inicio)
+local COSTOS = { 0, 50, 250, 1000, 5000 }
 
 local ROJO = Color3.fromHex("A8432A")
 local PIEDRA = Color3.fromHex("B9B2AA")
@@ -135,6 +142,125 @@ local espacio = Instance.new("Part")
 espacio.Anchored = true
 espacio.Size = Vector3.new(5, 5, 3.6)
 
+-- el aceite turbo (regalo del tutorial) duplica lo que se frie mientras dure
+local function multiplicador(jugador)
+	local hasta = jugador:GetAttribute("TurboHasta")
+	return (typeof(hasta) == "number" and hasta > os.time()) and 2 or 1
+end
+
+local function actualizarCosto(jugador, carpeta)
+	local n = #carpeta:GetChildren()
+	jugador:SetAttribute("Freidoras", n)
+	jugador:SetAttribute("CostoFreidora", COSTOS[n + 1]) -- nil cuando ya tiene el maximo
+end
+
+-- buñuelos que saltan de la paila al freír a mano
+local function saltarBunuelos(freidora, cantidad)
+	local aceite = freidora:FindFirstChild("Aceite")
+	if not aceite then return end
+	for _ = 1, math.min(cantidad, 6) do
+		local b = Instance.new("Part")
+		b.Shape = Enum.PartType.Ball
+		b.Size = Vector3.new(0.7, 0.7, 0.7)
+		b.Color = MASA
+		b.Material = Enum.Material.SmoothPlastic
+		b.CanCollide = false
+		b.CanQuery = false
+		b.CanTouch = false
+		b.CFrame = aceite.CFrame * CFrame.new(0.4, 0, 0)
+		b.Parent = freidora
+		b.AssemblyLinearVelocity = Vector3.new(math.random(-6, 6), math.random(22, 30), math.random(-6, 6))
+		task.delay(1.1, b.Destroy, b)
+	end
+	local chispas = aceite:FindFirstChild("Chispas")
+	if chispas then chispas:Emit(cantidad >= PRIMERA_FRITURA and 40 or 8) end
+end
+
+local ultimoToque = {}
+
+local function freirAMano(jugador, freidora)
+	local negocio = freidora.Parent and freidora.Parent.Parent -- Negocio_<id>/Freidoras/Freidora
+	if not negocio or negocio.Name ~= "Negocio_" .. jugador.UserId then return end -- solo el dueño
+	if os.clock() - (ultimoToque[jugador] or 0) < ESPERA_TOQUE then return end
+	ultimoToque[jugador] = os.clock()
+	local actuales = jugador:GetAttribute("Bunuelos")
+	if typeof(actuales) ~= "number" then return end
+
+	local cantidad = POR_TOQUE
+	if not jugador:GetAttribute("YaFrio") then
+		cantidad = PRIMERA_FRITURA
+	end
+	cantidad *= multiplicador(jugador)
+	jugador:SetAttribute("Bunuelos", actuales + cantidad)
+	jugador:SetAttribute("YaFrio", true) -- Inicio y Clientes escuchan este atributo
+	saltarBunuelos(freidora, cantidad)
+end
+
+-- arma una freidora en "destino" dentro de la carpeta del negocio, sin validar ni cobrar
+local function ponerFreidora(jugador, carpeta, destino)
+	local freidora = plantilla:Clone()
+	freidora:PivotTo(destino)
+	local aceite = freidora:FindFirstChild("Aceite")
+	local humo = Instance.new("ParticleEmitter")
+	humo.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	humo.Rate = 3
+	humo.Lifetime = NumberRange.new(1, 2)
+	humo.Speed = NumberRange.new(1, 2)
+	humo.Size = NumberSequence.new(0.6, 1.2)
+	humo.Transparency = NumberSequence.new(0.6, 1)
+	humo.EmissionDirection = Enum.NormalId.Right -- el cilindro esta acostado
+	humo.Parent = aceite
+	local chispas = Instance.new("ParticleEmitter")
+	chispas.Name = "Chispas"
+	chispas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	chispas.Color = ColorSequence.new(Color3.fromHex("FFD36B"))
+	chispas.Rate = 0
+	chispas.Lifetime = NumberRange.new(0.4, 0.8)
+	chispas.Speed = NumberRange.new(8, 14)
+	chispas.SpreadAngle = Vector2.new(40, 40)
+	chispas.Size = NumberSequence.new(0.5, 0)
+	chispas.EmissionDirection = Enum.NormalId.Right
+	chispas.Parent = aceite
+
+	-- tocar la freidora la pone a freír (sirve igual en PC, celular y consola)
+	local boton = Instance.new("ProximityPrompt")
+	boton.Name = "Freir"
+	boton.ActionText = "Freír"
+	boton.ObjectText = "Freidora"
+	boton.HoldDuration = 0
+	boton.MaxActivationDistance = 14
+	boton.RequiresLineOfSight = false
+	boton.Parent = freidora:FindFirstChild("Cuerpo") or freidora.PrimaryPart
+	boton.Triggered:Connect(function(quien)
+		freirAMano(quien, freidora)
+	end)
+
+	freidora.Parent = carpeta
+	actualizarCosto(jugador, carpeta)
+	return freidora
+end
+
+-- la freidora gratis del tutorial, en la acera al lado de donde aparece el jugador.
+-- La usa Inicio.legacy.luau; devuelve la freidora.
+local inicial = Instance.new("BindableFunction")
+inicial.Name = "FreidoraInicial"
+inicial.Parent = ServerStorage
+inicial.OnInvoke = function(jugador)
+	local negocio = negocioDe(jugador)
+	if not negocio then return nil end
+	local carpeta = carpetaDe(negocio)
+	if #carpeta:GetChildren() > 0 then return carpeta:GetChildren()[1] end
+	local acera = negocio:FindFirstChild("Anden__acera", true)
+	if not acera then return nil end
+	-- a lo largo de la acera, a unos pasos del punto donde aparece el jugador
+	local eje = acera.Size.X >= acera.Size.Z and acera.CFrame.RightVector or acera.CFrame.LookVector
+	local largo = math.max(acera.Size.X, acera.Size.Z)
+	local paso = math.max(3, math.min(8, largo / 2 - 3))
+	local pos = acera.Position + eje * paso + Vector3.new(0, acera.Size.Y / 2, 0)
+	local hacia = Vector3.new(acera.Position.X, pos.Y, acera.Position.Z) -- el frente mira al jugador
+	return ponerFreidora(jugador, carpeta, CFrame.lookAt(pos, hacia))
+end
+
 local ultimo = {}
 
 colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
@@ -146,7 +272,11 @@ colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
 	local negocio = negocioDe(jugador)
 	if not negocio or not dentroDelLote(negocio, posicion) then return end
 	local carpeta = carpetaDe(negocio)
-	if #carpeta:GetChildren() >= MAXIMO then return end
+	local n = #carpeta:GetChildren()
+	if n >= MAXIMO then return end
+	local costo = COSTOS[n + 1] or math.huge
+	local plata = jugador:GetAttribute("Plata")
+	if typeof(plata) ~= "number" or plata < costo then return end
 
 	local ignorar = {}
 	for _, otro in Players:GetPlayers() do
@@ -173,23 +303,13 @@ colocar.OnServerEvent:Connect(function(jugador, posicion, giro)
 		end
 	end
 
-	local freidora = plantilla:Clone()
-	freidora:PivotTo(destino)
-	local humo = Instance.new("ParticleEmitter")
-	humo.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	humo.Rate = 3
-	humo.Lifetime = NumberRange.new(1, 2)
-	humo.Speed = NumberRange.new(1, 2)
-	humo.Size = NumberSequence.new(0.6, 1.2)
-	humo.Transparency = NumberSequence.new(0.6, 1)
-	humo.EmissionDirection = Enum.NormalId.Right -- el cilindro esta acostado
-	humo.Parent = freidora:FindFirstChild("Aceite")
-	freidora.Parent = carpeta
-	jugador:SetAttribute("Freidoras", #carpeta:GetChildren())
+	jugador:SetAttribute("Plata", plata - costo)
+	ponerFreidora(jugador, carpeta, destino)
 end)
 
 Players.PlayerRemoving:Connect(function(jugador)
 	ultimo[jugador] = nil
+	ultimoToque[jugador] = nil
 end)
 
 while true do
@@ -199,7 +319,8 @@ while true do
 		local carpeta = negocio and negocio:FindFirstChild("Freidoras")
 		local actuales = jugador:GetAttribute("Bunuelos")
 		if carpeta and actuales and #carpeta:GetChildren() > 0 then
-			jugador:SetAttribute("Bunuelos", actuales + #carpeta:GetChildren() * POR_FREIDORA)
+			local hechos = #carpeta:GetChildren() * POR_FREIDORA * multiplicador(jugador)
+			jugador:SetAttribute("Bunuelos", actuales + hechos)
 		end
 	end
 end
