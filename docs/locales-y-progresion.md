@@ -46,6 +46,38 @@ minuto: en 10 segundos el jugador ya está friendo):
 - Nombre propio de la panadería por definir (ver preguntas abiertas). Mientras
   tanto, el letrero dice "Buñuelos de <nombre del jugador>", como hoy.
 
+## Identidad colombiana
+
+La panadería tiene que sentirse como **la parodia de una panadería famosa
+colombiana**: que cualquier colombiano diga "¡jaja, es como Pan Pa' Ya!", con
+humor y memes, pero sin ser esa marca.
+
+- **Sí:** colores cálidos y fuertes, letrero gigante, empleados con gorra y
+  delantal del mismo color, vitrina llena de pandebonos, buñuelos y almojábanas,
+  frases y chistes colombianos, un nombre que juegue con la idea ("Pan Pa'
+  Todos", "Pan Pa' Ahorita"...).
+- **No:** copiar el logo, la tipografía, la mascota ni la combinación exacta de
+  colores de la marca real. Un reclamo de marca puede hacer que Roblox baje el
+  juego, y en ese momento se pierden los jugadores.
+- Daniel y Pablo eligen el nombre y diseñan el logo propio (pregunta abierta).
+
+**Clientes con atuendos típicos.** Los clientes NPC llegan vestidos de
+personajes colombianos, en tono de chiste cariñoso (nunca burlándose de una
+región):
+
+| Personaje | Atuendo |
+| --- | --- |
+| Costeño | Sombrero vueltiao, pañuelo rojo rabo e' gallo, mochila wayuu |
+| Paisa | Sombrero aguadeño, bigote, poncho al hombro, carriel |
+| Boyaco | Ruana de colores, bigote, a veces sombrero |
+| Vecina | Ruana y mochila wayuu |
+
+Ya está en el juego (`src/server/Negocio/Atuendos.luau`): los vecinos siempre
+llegan con atuendo y los amigos del jugador la mitad de las veces. Cada atuendo
+son de 3 a 9 piezas simples sin sombra ni colisión, para que no pese en Android.
+Siguiente: silleta de flores, abuela con pañolón, vendedor de tinto con termo,
+hincha con camiseta amarilla.
+
 ## La escalera de locales
 
 | # | Local | Cómo se ve | Generador nuevo | Topes | Mudanza (plata) | Llega a los (aprox.) |
@@ -194,6 +226,8 @@ El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
 - [ ] **Nombre de la panadería del abuelo** y de la cadena final, propios
       (no Pan Pa' Ya). Ideas: "Panadería El Abuelo", "Buñuelos Don Pacho",
       "Pan Pa' Todos". ¿Abuelo o tío?
+- [ ] **Logo y colores propios** de la panadería: que recuerde a una panadería
+      colombiana famosa sin copiar su logo ni sus colores exactos.
 - [ ] **Renacer:** ¿solo después de la fábrica, o se quita? ¿Qué se conserva?
 - [ ] **¿Un terreno que crece o lotes separados?** Un solo lote que se agranda
       es más simple de programar; lotes separados permiten ver el local viejo.
