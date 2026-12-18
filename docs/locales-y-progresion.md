@@ -1,0 +1,187 @@
+# Locales y progresión: propuesta
+
+Última actualización: 18 de diciembre de 2026. Propuesta para debatir con
+Daniel antes de programar más. Los números son provisionales y se ajustan con
+`tools/simular_progreso.py` y mirando jugar a niños.
+
+## El problema
+
+Hoy la progresión confunde: hay freidoras con niveles, banda, cajero, bóveda,
+objetivos y un renacer que cambia la "etapa" pero deja el mismo edificio. El
+niño no sabe cuál es la meta grande ni qué hacer después. El local de Blender
+además se siente chico y apretado.
+
+## La idea en una frase
+
+**Tu negocio crece mudándose a un local cada vez más grande, y llevas tus cosas
+contigo.** El local es la meta grande que siempre se ve; dentro de cada local
+hay muchas mejoras chicas que llevan hasta la siguiente mudanza.
+
+Funciona como el ayuntamiento de Clash of Clans: **el local pone el tope** de
+cuántas piezas caben y hasta qué nivel se pueden mejorar. Así hay un solo
+camino claro: mejorar todo lo que el local permite → mudarse → se abren más
+espacios y más niveles.
+
+## La escalera de locales
+
+| # | Local | Cómo se ve | Generador nuevo | Topes | Mudanza (plata) | Llega a los (aprox.) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Carrito** | Carrito de buñuelos en la acera, sombrilla, 2 butacos | Paila (freidora nv 1-2) | 2 freidoras, 1 vitrina, 2 asientos | inicio | 0 min |
+| 2 | **Local pequeño** | Local esquinero con cortina metálica, letrero, 2 mesas | Freidora nv 3, caja y cajero | 4 freidoras, 4 mesas | 5K | 8-10 min |
+| 3 | **Local grande** | Dos pisos con terraza, vitrina larga, luces | Freidora nv 4-5, banda | 8 freidoras, 10 mesas, decoración | 150K | 35-45 min |
+| 4 | **Cocina con máquinas** | Panadería industrial con ventanal: se ve la producción desde la calle | Amasadora, horno rotativo, bandas largas | 6 máquinas, 16 mesas | 5M | 2-3 h (día 1-2) |
+| 5 | **Fábrica gigante** | Nave enorme con silos, chimeneas que escupen buñuelos, máquinas gigantes | Máquinas gigantes (volcán de aceite, buñuelera de 3 pisos) | Sin tope práctico (tope técnico para Android) | 500M | día 3+ |
+
+- **Cada local es otro edificio, más grande**, en un terreno que también crece.
+  El local 5 tiene que dar "wow" de escala: el jugador se ve chiquito al lado
+  de las máquinas.
+- **El siguiente local siempre se ve**: al fondo del lote, en silueta con un
+  "?" y un letrero con su precio. Es la meta que el niño persigue.
+- **Después de la fábrica** sigue el juego sin fin (ciudad buñuelo, el
+  espacio) que ya está en `docs/diseno.md`, como renacer. Ver preguntas
+  abiertas.
+
+### La mudanza
+
+- Botón grande "¡Mudarse!" cuando alcanza, con el local nuevo brillando.
+- Escena corta (5-8 s, se puede saltar): llega un camión, se lleva las
+  freidoras y mesas, la cámara viaja al local nuevo, se abre la cortina,
+  confeti. Es el momento más grande del juego y tiene que sentirse así.
+- **No se pierde nada**: todo lo que el jugador compró es suyo. Freidoras,
+  caja, vitrina, mesas, sillas, decoración, skins y empleados viajan con su
+  nivel y llegan al local nuevo en cajas de mudanza.
+- **El jugador decide dónde va cada cosa** en el local nuevo: dónde pone las
+  freidoras, la caja, la vitrina, las mesas, por dónde entran los clientes a
+  comprar. Saca las piezas de las cajas y las acomoda (ver "Colocar y
+  personalizar").
+- Para el niño que no quiere acomodar, un botón "Acomodar solo" pone todo con
+  un plano por defecto; después lo puede cambiar cuando quiera.
+- La plata no se reinicia (la mudanza cuesta, pero no es un renacer).
+
+## Ritmo de desbloqueos
+
+Regla del video de retención: algo nuevo en menos de 1 minuto, la siguiente
+meta siempre visible, y los saltos se van alargando sin quedar nunca más de
+~5 minutos sin una compra mientras se juega.
+
+| Momento | Qué se desbloquea |
+| --- | --- |
+| 0-1 min | Fríe a mano, primer cliente, mejora la paila a nivel 2 |
+| 1-5 min | 2ª freidora, vitrina nv 2, primer butaco extra |
+| 5-10 min | Barra "¡Múdate al local!" casi llena → **mudanza 1** |
+| 10-40 min | Mejora cada 1-3 min: freidoras 3 y 4, mesas, caja, cajero, decoración |
+| ~40 min | **Mudanza 2** (local grande) |
+| 40 min-2 h | Banda, freidora dorada, empleados, terraza, mejoras cada 3-5 min |
+| día 1-2 | **Mudanza 3** (cocina con máquinas): generadores nuevos, otra forma de producir |
+| día 3+ | **Mudanza 4** (fábrica gigante) y luego el juego sin fin |
+
+Cada local tiene entre **10 y 15 compras** antes de la mudanza, para que haya
+muchas mejoras chicas y seguidas.
+
+## Mejoras por local
+
+| Local | Producción | Ventas | Vida y decoración |
+| --- | --- | --- | --- |
+| Carrito | Paila nv 1→2, 2ª paila | Bandeja → vitrina nv 2 | Sombrilla, butacos |
+| Local pequeño | Freidoras nv 3, hasta 4 freidoras | Vitrina nv 3, caja, cajero | Mesas, cuadros, plantas, letrero |
+| Local grande | Freidoras nv 4-5, banda nv 1-3 | Vitrina nv 4-5, mesero | Terraza, luces, nevera, café y avena |
+| Cocina con máquinas | Amasadora → horno rotativo → línea con banda | Mostrador largo, 2 cajas | Ventanal, uniformes, empleados por nivel |
+| Fábrica gigante | Máquinas gigantes, silos, volcán de aceite | Camiones que despachan | Chimeneas, luces, montaña enorme |
+
+Todas las mejoras siguen `docs/mejoras-y-skins.md`: **cada nivel cambia la
+silueta** y las skins solo cambian el material.
+
+## Vida, no solo brillo
+
+Todo lo que el jugador compró se tiene que mover, como en Clash of Clans:
+
+- **Cada pieza tiene una animación en reposo**: la paila burbujea y salta un
+  buñuelo, la amasadora gira, el horno abre y cierra, la banda corre.
+- **Empleados trabajando**: el freidor revuelve, el cajero cobra, el mesero
+  lleva bandejas. Los clientes comen en las mesas y se van contentos.
+- **Mejorar se ve**: andamio y martillazos unos segundos, la pieza se estira y
+  rebota (squash and stretch) y sale con su forma nueva.
+- **La plata vuela**: monedas que saltan de la caja al contador.
+- Reglas para Android barato (de `AGENTS.md`): animaciones con Tween y
+  ancladas, efectos de un golpe (`Emit`), nada de física, y las animaciones
+  lejanas se apagan.
+
+## Colocar y personalizar
+
+Dentro de cada local el jugador acomoda sus cosas como quiera.
+
+- **Modo decorar**: un botón con ícono de martillo. Al tocar una pieza aparecen
+  tres botones grandes: mover (flechas), girar (90°) y guardar (caja).
+- **Cuadrícula** de 2 studs: la pieza se arrastra con el dedo y se ve verde si
+  cabe y roja si no. Nada de teclas: todo con el dedo y con control.
+- **Inventario**: lo que se guarda o lo que no cabe espera en una caja y se
+  saca cuando haya espacio.
+- **Todo se puede mover**: freidoras, caja, vitrina y mostrador también, no
+  solo la decoración. Los clientes buscan la caja donde esté.
+- **Skins y personalización visual**: en modo decorar, tocar una pieza deja
+  cambiarle la skin (freidora de lava, vitrina acuario...) sin cambiar su
+  nivel. Más adelante: piso, paredes, letrero y colores del local.
+- **Plano por defecto** solo si el jugador toca "Acomodar solo".
+- **Tope de piezas por local** (por definir con pruebas en Android).
+
+## Tutorial casi sin texto
+
+Para niños chiquitos que no leen bien:
+
+- Una **mano animada** que toca donde hay que tocar, y una **flecha 3D** que
+  rebota sobre lo siguiente.
+- La pieza que importa **brilla**; lo demás no.
+- Textos de máximo 3 palabras ("¡Fríe!", "¡Cobra!", "¡Múdate!") con ícono.
+- Números con ícono (🪙 50) en vez de frases.
+- Cada cosa nueva aparece cuando hace falta, nunca antes.
+
+## Libro de la tienda más simple
+
+El libro se ve bien pero tiene 5 pestañas y mucho texto. Propuesta:
+
+- **Lo principal pasa en el mundo**: tocar una pieza muestra su botón
+  "Mejorar" con precio, como en Clash. El libro es para comprar cosas nuevas.
+- **3 pestañas con ícono**: Comprar 🛒, Mejorar ⬆️, Metas ⭐. Equipo va dentro
+  de Comprar; la bóveda se abre tocándola en el local.
+- **Una sola recomendación grande** arriba de cada pestaña ("¡Siguiente!") con
+  brillo verde; lo demás más chico debajo.
+- Cada tarjeta: dibujo grande, precio, y una barra de lo que falta si no
+  alcanza. Lo bloqueado en silueta con el ícono del local que lo abre.
+- Punto rojo en la pestaña solo cuando hay algo para comprar o reclamar.
+
+## Qué cambia frente a lo decidido
+
+- **Reemplaza** la decisión del 17 de diciembre "seis tamaños, todos locales
+  físicos, no carritos": ahora el primer local es un carrito y son cinco
+  locales más el juego sin fin.
+- **Las etapas de `docs/diseno.md`** (puesto, panadería, fábrica...) pasan a
+  ser locales de verdad, con edificio propio, y se llega mudándose, no
+  renaciendo.
+- **El renacer actual** (1M de plata, reinicia freidoras y banda) choca con
+  "tus cosas te acompañan". Propuesta: sacarlo del camino principal y dejarlo
+  solo para después de la fábrica.
+
+## Preguntas abiertas
+
+- [ ] **Nombre del local 5.** "Pampaya Mall" suena a Pan Pa' Ya, que es una
+      marca real; propongo un nombre propio ("Mega Buñuelería", "Buñuelandia")
+      y usar Pan Pa' Ya solo como inspiración visual.
+- [ ] **Renacer:** ¿solo después de la fábrica, o se quita? ¿Qué se conserva?
+- [ ] **¿Un terreno que crece o lotes separados?** Un solo lote que se agranda
+      es más simple de programar; lotes separados permiten ver el local viejo.
+- [ ] **Raids por local:** emparejar por número de local (ya está en el diseño
+      emparejar por tamaño).
+- [ ] **Robux:** ¿se puede pagar para mudarse antes? Riesgo de que se sienta
+      obligatorio; propongo que no.
+- [ ] **Modelos:** cinco edificios en Blender, con presupuesto de triángulos
+      para Android barato. ¿Cuál se modela primero? Propongo carrito y local
+      pequeño, que son los primeros 40 minutos.
+- [ ] **Precios de mudanza** y cuántas compras por local: simular y probar.
+
+## Orden sugerido para construir
+
+1. Carrito y local pequeño con la mudanza (lo que ve el 100% de los jugadores).
+2. Modo decorar con cuadrícula y plano por defecto.
+3. Animaciones en reposo de las piezas que ya existen.
+4. Libro simplificado a 3 pestañas y botón Mejorar en el mundo.
+5. Local grande, cocina con máquinas y fábrica, uno por PR.

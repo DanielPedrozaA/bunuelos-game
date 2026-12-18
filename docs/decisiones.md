@@ -63,3 +63,7 @@ El jugador aparece mirando una freidora gratis, frie en los primeros 10 segundos
 ## 2026-12-18: algunos clientes NPC son amigos del jugador
 
 Usan el avatar y el nombre de amigos del jugador de Roblox, como en Lowball o Drive-Through Rush. Es barato de hacer y da un motivo emocional para quedarse.
+
+## 2026-12-18: el progreso es mudarse a locales cada vez más grandes
+
+Cada etapa es un local nuevo y más grande (carrito → local pequeño → local grande → cocina con máquinas → fábrica gigante). Todo lo que el jugador compró es suyo y viaja con él; en el local nuevo decide dónde va cada cosa (freidoras, caja, vitrina, mesas) y le pone skins. Reemplaza la decisión de "seis tamaños, todos locales físicos, no carritos". Motivo: la progresión confundía y el local se sentía chico; mudarse da una meta grande y clara. Detalle en `docs/locales-y-progresion.md`.
