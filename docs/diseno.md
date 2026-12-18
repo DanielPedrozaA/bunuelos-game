@@ -39,7 +39,7 @@ Hay dos líneas de mejora que se equilibran entre sí:
 
 Si solo se mejora una, la otra se vuelve el cuello de botella. Esa tensión es lo que da decisiones al jugador.
 
-La plata ya cobrada y las mejoras compradas nunca se pueden robar.
+Se pueden robar buñuelos y plata (decidido el 18 de diciembre de 2026), siempre con tope por robo y con escudos. Las mejoras compradas nunca se roban.
 
 Los números son grandes a propósito, con un estilo "brainrot": costos y ganancias en miles, millones y más, para que el jugador sienta que maneja mucha plata. Falta definir cómo se muestran.
 
@@ -116,7 +116,7 @@ Los raids funcionan contra jugadores conectados y desconectados. Propuesta de or
 
 **Reglas del robo**
 
-- Solo se roban los buñuelos expuestos en vitrina o bandeja. La plata cobrada y las mejoras compradas no.
+- Se roban buñuelos expuestos y plata, con un tope por robo. Las mejoras compradas no.
 - Un tope por raid, por ejemplo entre 10% y 20% del stock expuesto (valor por probar).
 - El sabotaje es temporal: una freidora apagada unos minutos o clientes ahuyentados. Nunca se destruye una pieza que el jugador colocó.
 
@@ -239,13 +239,13 @@ Ideas del 18 de diciembre de 2026. Cuándo entra cada una está en `docs/plan.md
 **Eventos**
 
 - **La chiva:** cada pocos minutos llega con bocina y cumbia y trae una ola de
-  clientes que pagan más. Es el momento de atender a mano, corto e intenso.
+  clientes que pagan más. Compran solos: no hay que atender a mano.
 - **Panadería abandonada (PvP):** evento épico donde aparece un buñuelo súper
   raro. El primero que lo saca se lo queda y los demás pueden atacarlo para
   quitárselo, con armas de panadería (rodillo, sartén, manga pastelera) que
   tienen skins.
 - **Robar a otros:** atacar panaderías ajenas para robar buñuelos (y quizá
-  plata; choca con la regla de que la plata cobrada no se roba, falta decidir).
+  plata: decidido, se roban ambos, con tope y escudos).
 
 ## Hoja de ruta
 

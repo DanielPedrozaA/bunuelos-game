@@ -187,7 +187,7 @@ Para niños chiquitos que no leen bien:
 - Una **mano animada** que toca donde hay que tocar, y una **flecha 3D** que
   rebota sobre lo siguiente.
 - La pieza que importa **brilla**; lo demás no.
-- Textos de máximo 3 palabras ("¡Fríe!", "¡Cobra!", "¡Múdate!") con ícono.
+- Puede haber texto, pero poco y muy claro. Idealmente textos de máximo 3 palabras ("¡Fríe!", "¡Cobra!", "¡Múdate!") con ícono.
 - Números con ícono (🪙 50) en vez de frases.
 - Cada cosa nueva aparece cuando hace falta, nunca antes.
 

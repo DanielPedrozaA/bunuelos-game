@@ -84,15 +84,15 @@ Solo esto:
   con cafetería.
 - **El jugador nombra su panadería** (letrero con su nombre).
 - **Freidoras niveles 1 a 5 que fríen solas**; tocar fríe más rápido.
-- **Clientes que compran solos** en la vitrina; el cajero llega temprano.
-  Atender a mano queda solo para la chiva (fase 2).
+- **Clientes que compran solos** en la vitrina; el cajero llega temprano y es **tu primo**, que viene a ayudarte con la panadería del abuelo.
+  No hay que atender a mano: les pareció aburrido ("meh").
 - **Rarezas básicas:** común, dorado y arcoíris. Saltan de la freidora y hay
-  que ir a recogerlos; valen mucho más y se exhiben en la vitrina.
+  que ir a recogerlos; valen mucho más y se exhiben en la vitrina. *Les gusta, pero falta pensarlo más: cómo salen, cuánto valen y cómo se ven (por definir antes de construir).*
 - **Montaña, metas y celebraciones** (ya existen).
 - **Ganancias sin conexión** con pantalla "Mientras no estabas".
 - **Libro de 3 pestañas** y botón Mejorar al tocar la pieza.
 - **Guardado** que funcione.
-- **Tutorial sin texto.**
+- **Tutorial con muy poco texto:** puede tener texto, pero poco y muy claro, apoyado en flechas, brillo y la mano animada.
 
 **Cómo se valida:** 3 a 5 niños de 7 a 12 años, en celular, sin ayuda. Se mira
 cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
@@ -101,13 +101,13 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 ## Fase 2: vida y eventos
 
 - **La chiva:** cada pocos minutos llega con bocina y cumbia y trae una ola de
-  clientes que pagan x5 por 60 a 90 segundos. Aquí vive el caos de atender a
-  mano.
+  clientes que pagan x5 por 60 a 90 segundos. Compran solos: el chiste es ver
+  la panadería llena y la plata volando, no atender a mano.
 - **Mariposas amarillas** sutiles: si atrapas una, la próxima tanda sale con
   mutación mariposa.
 - **Buñuelopedia:** colección de rarezas con premio por completarla.
 - Rarezas épica, legendaria y mítica según el nivel de freidora.
-- Cumbia de fondo y sonidos de fritura.
+- Música: cumbia que suena por momentos en el juego (no todo el tiempo), y más fuerte cuando llega la chiva. Sonidos de fritura.
 - Animaciones en reposo de todas las piezas.
 - Tercer local: panadería grande.
 
@@ -142,18 +142,18 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 | Buñuelopedia | Después (fase 2) | Colección |
 | Cumbia de fondo | Después (fase 2) | Ambiente |
 | Exhibir raros | Después (fase 3) | Social |
-| Robar plata o buñuelos a otros | Después (fase 3) | Choca con "la plata no se roba"; decidir |
+| Robar plata o buñuelos a otros | Después (fase 3) | Decidido: se roban ambos, con tope y escudos |
 | Evento PvP panadería abandonada | Después (fase 4) | Épico, pero caro y difícil de balancear |
 | Armas de panadería y skins | Después (fase 4) | Va con el PvP |
 | Plaza de mercado común | Nevera | Se parece mucho a la chiva |
 | Fusión de 3 iguales | Nevera | Otra regla para explicar |
-| Renacer | Nevera hasta la fábrica | Choca con la mudanza |
+| Renacer | Fase 4, después de la fábrica | Decidido: te lleva a servidores de "OG" que ya renacieron |
 | Navidad | Nevera hasta dic. 2027 | No alcanza para este diciembre |
 
 ## Decisiones que necesitamos de Daniel y Pablo
 
-- [ ] ¿Aceptan el MVP de la fase 1 tal cual?
-- [ ] Atender a mano: ¿solo en la chiva, como propongo?
-- [ ] ¿Se puede robar plata, o solo buñuelos expuestos?
-- [ ] Renacer: ¿a la nevera hasta la fábrica?
+- [x] ¿Aceptan el MVP de la fase 1 tal cual? Sí, Iguana lo aceptó el 18 de diciembre de 2026.
+- [x] Atender a mano: no. Les parece aburrido; los clientes compran solos, también en la chiva.
+- [x] ¿Se puede robar plata, o solo buñuelos expuestos? Ambos, con tope por robo y con escudos para que no sea injusto.
+- [x] Renacer: sí, solo después de la fábrica gigante. Al renacer pasas a servidores con otros jugadores que también renacieron (los "OG", los capos).
 - [ ] Nombre y logo de la panadería.
