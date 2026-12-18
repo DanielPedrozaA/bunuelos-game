@@ -65,26 +65,57 @@ local function bunuelos(pieza, centro, radio, cuantos, tam, alto)
 	end
 end
 
--- 1. Paila de barro sobre fogón de leña con piedras
+-- 1. Carrito de buñuelos: carrito amarillo con ruedas, toldo de rayas, letrero,
+-- paila de barro con aceite que brilla, la masa a un lado y un plato con buñuelos
 local function nivel1()
 	local m, pieza = nuevoModelo()
-	for i = 0, 7 do
-		local a = i / 8 * math.pi * 2
-		pieza("Piedra", V(1, 0.8, 1), en(math.cos(a) * 1.9, 0.4, math.sin(a) * 1.9) * CFrame.Angles(0, a, 0.2), C.piedra,
-			nil, { material = Enum.Material.Slate })
+	-- ruedas y carrito
+	for _, x in { -2.25, 2.25 } do
+		pieza("Rueda", V(0.35, 1.5, 1.5), en(x, 0.75, 0.4), C.azul, Enum.PartType.Cylinder)
+		pieza("Rin", V(0.4, 0.6, 0.6), en(x, 0.75, 0.4), C.blanco, Enum.PartType.Cylinder)
 	end
-	for i = 0, 2 do
-		pieza("Lena", V(0.45, 0.45, 2.6), en(0, 0.3, 0) * CFrame.Angles(0, i * math.pi / 3, 0), C.lena, Enum.PartType.Cylinder,
-			{ material = Enum.Material.Wood })
+	pieza("Pata", V(0.3, 0.8, 0.3), en(0, 0.4, -1), C.negro)
+	pieza("Cuerpo", V(4.2, 2.2, 2.8), en(0, 1.85, 0), C.amarillo, nil, { choca = true })
+	pieza("Franja", V(4.25, 0.4, 2.85), en(0, 1.4, 0), C.rojo)
+	pieza("Tablero", V(4.6, 0.25, 3.1), en(0, 3.05, 0), C.barroClaro, nil, { material = Enum.Material.Wood })
+	-- buñuelo pintado al frente
+	pieza("Dibujo", V(0.1, 1.2, 1.2), en(0, 2.25, -1.42) * CFrame.Angles(0, math.rad(90), 0), C.masa, Enum.PartType.Cylinder)
+	pieza("Brillo", V(0.12, 0.45, 0.45), en(-0.18, 2.42, -1.43) * CFrame.Angles(0, math.rad(90), 0), C.masa2, Enum.PartType.Cylinder)
+	-- paila de barro con brasas que asoman
+	pieza("Brasa", V(0.2, 2.9, 2.9), en(0, 3.25, 0.1) * PARADO, C.fuego, Enum.PartType.Cylinder, { material = Enum.Material.Neon })
+	pieza("Paila", V(0.8, 2.6, 2.6), en(0, 3.6, 0.1) * PARADO, C.barro, Enum.PartType.Cylinder)
+	pieza("Borde", V(0.25, 2.9, 2.9), en(0, 4.0, 0.1) * PARADO, C.barroClaro, Enum.PartType.Cylinder)
+	pieza("Aceite", V(0.1, 2.4, 2.4), en(0, 4.08, 0.1) * PARADO, C.aceite, Enum.PartType.Cylinder, { material = Enum.Material.Glass })
+	bunuelos(pieza, en(0, 4.3, 0.1), 0.75, 4, 0.55)
+	-- la masa en una ollita (derecha) y un plato con buñuelos listos (izquierda)
+	pieza("Olla", V(0.7, 0.9, 0.9), en(1.75, 3.5, 0.6) * PARADO, C.blanco, Enum.PartType.Cylinder)
+	pieza("Masa", V(0.7, 0.7, 0.7), en(1.75, 3.85, 0.6), C.blanco, Enum.PartType.Ball)
+	pieza("Plato", V(0.12, 1.3, 1.3), en(-1.7, 3.24, -0.4) * PARADO, C.blanco, Enum.PartType.Cylinder)
+	for i, p in { V(-0.25, 0, -0.15), V(0.25, 0, -0.15), V(0, 0, 0.25), V(0, 0.4, 0) } do
+		pieza("Bunuelo", V(0.5, 0.5, 0.5), en(-1.7, 3.55, -0.4) * en(p.X, p.Y, p.Z), i % 2 == 0 and C.masa or C.masa2, Enum.PartType.Ball)
 	end
-	pieza("Brasa", V(0.3, 1.6, 1.6), en(0, 0.55, 0) * PARADO, C.fuego, Enum.PartType.Cylinder, { material = Enum.Material.Neon })
-	pieza("Cuerpo", V(1.3, 3.6, 3.6), en(0, 1.6, 0) * PARADO, C.barro, Enum.PartType.Cylinder, { choca = true })
-	pieza("Borde", V(0.35, 4, 4), en(0, 2.3, 0) * PARADO, C.barroClaro, Enum.PartType.Cylinder)
+	-- toldo de rayas rojas y blancas, un poco inclinado hacia adelante
 	for _, x in { -2.1, 2.1 } do
-		pieza("Asa", V(0.5, 0.4, 0.9), en(x, 2.3, 0), C.barroClaro)
+		pieza("Poste", V(0.2, 2.6, 0.2), en(x, 4.4, 1.3), C.blanco)
 	end
-	pieza("Aceite", V(0.1, 3.3, 3.3), en(0, 2.42, 0) * PARADO, C.aceite, Enum.PartType.Cylinder)
-	bunuelos(pieza, en(0, 2.65, 0), 1.1, 5, 0.65)
+	for i = 0, 4 do
+		local x = -2.2 + i * 1.1
+		pieza("Toldo", V(1.1, 0.15, 3.2), en(x, 5.65, -0.1) * CFrame.Angles(math.rad(-12), 0, 0), i % 2 == 0 and C.rojo or C.blanco)
+	end
+	local letrero = pieza("Letrero", V(3.2, 0.7, 0.12), en(0, 5.15, -1.75) * CFrame.Angles(math.rad(-12), 0, 0), C.rojo)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.LightInfluence = 0
+	gui.PixelsPerStud = 40
+	local texto = Instance.new("TextLabel")
+	texto.BackgroundTransparency = 1
+	texto.Size = UDim2.fromScale(1, 1)
+	texto.Font = Enum.Font.FredokaOne
+	texto.TextScaled = true
+	texto.TextColor3 = C.blanco
+	texto.Text = "BUÑUELOS"
+	texto.Parent = gui
+	gui.Parent = letrero
 	return m
 end
 
