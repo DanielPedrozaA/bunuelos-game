@@ -147,7 +147,7 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 | Armas de panadería y skins | Después (fase 4) | Va con el PvP |
 | Plaza de mercado común | Nevera | Se parece mucho a la chiva |
 | Fusión de 3 iguales | Nevera | Otra regla para explicar |
-| Renacer | Nevera hasta la fábrica | Choca con la mudanza |
+| Renacer | Fase 4, después de la fábrica | Decidido: te lleva a servidores de "OG" que ya renacieron |
 | Navidad | Nevera hasta dic. 2027 | No alcanza para este diciembre |
 
 ## Decisiones que necesitamos de Daniel y Pablo
@@ -155,5 +155,5 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 - [x] ¿Aceptan el MVP de la fase 1 tal cual? Sí, Iguana lo aceptó el 18 de diciembre de 2026.
 - [x] Atender a mano: no. Les parece aburrido; los clientes compran solos, también en la chiva.
 - [x] ¿Se puede robar plata, o solo buñuelos expuestos? Ambos, con tope por robo y con escudos para que no sea injusto.
-- [ ] Renacer: ¿a la nevera hasta la fábrica?
+- [x] Renacer: sí, solo después de la fábrica gigante. Al renacer pasas a servidores con otros jugadores que también renacieron (los "OG", los capos).
 - [ ] Nombre y logo de la panadería.
