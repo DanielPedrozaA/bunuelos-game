@@ -205,11 +205,13 @@ end
 
 -- 12345 -> "12.345"; 1250000 -> "1,25M"
 local function formatear(n)
+	-- números grandes estilo brainrot: 12,3K · 4,56M · 7B · 1,2T · 3Qa · 9Qi
 	n = math.floor(n)
-	for _, unidad in { { 1e9, "B" }, { 1e6, "M" } } do
+	for _, unidad in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e4, "K" } } do
 		if n >= unidad[1] then
-			local v = math.floor(n / unidad[1] * 100) / 100
-			return (string.format("%.2f", v):gsub("%.?0+$", ""):gsub("%.", ",")) .. unidad[2]
+			local v = n / unidad[1]
+			local s = v >= 100 and string.format("%d", v) or v >= 10 and string.format("%.1f", v) or string.format("%.2f", v)
+			return (s:gsub("%.?0+$", ""):gsub("%.", ",")) .. unidad[2]
 		end
 	end
 	local s = tostring(n)

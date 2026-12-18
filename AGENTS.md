@@ -6,10 +6,14 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
 
 - El código del juego es Luau. Los scripts de servidor van en `src/server`
   (`*.server.luau`, o `*.legacy.luau` para un Script con RunContext Legacy),
-  los de cliente en `src/client` (`*.client.luau`) y los módulos compartidos
+  los de cliente en `src/client` (`*.local.luau`, un LocalScript; no uses
+  `*.client.luau`) y los módulos compartidos
   en `src/shared`.
-- Roblox Studio sincroniza `src/server/Negocio` con Script Sync. Edita los
-  scripts ahí; un archivo fuera de esa carpeta no llega al juego.
+- Roblox Studio sincroniza con Script Sync `src/server/Negocio` (servidor) y
+  `src/client/Negocio` (cliente). Edita los scripts ahí; un archivo fuera de
+  esas carpetas no llega al juego.
+- Si Studio avisa de un conflicto de Script Sync, elige Keep Disk: manda lo
+  que está en el repo.
 - Los scripts de `tools/` son Python para Blender (necesitan `bpy`).
   No los ejecutes sin preguntar: sobrescriben `art/blender/*.blend` y
   `art/export/negocio.fbx`.
@@ -26,6 +30,22 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
 ## Textos
 
 - Todo texto que ve el jugador va en español.
+
+## Rendimiento y claridad
+
+El jugador promedio es un niño en un celular barato (ver `docs/pruebas-android.md`).
+Todo cambio tiene que verse bien y correr ahí sin calentar el teléfono.
+
+- Nada de rearmar modelos enteros cuando cambia un número: agregar o quitar
+  solo las piezas que cambian (como la vitrina y la montaña).
+- Toda pieza que se repite muchas veces lleva un tope (la montaña: 220).
+- Piezas chicas sin sombra (`CastShadow = false`), y `CanQuery`/`CanTouch` en
+  false si nadie las toca. Luces sin sombras.
+- Efectos de un solo golpe (`Emit`) en vez de partículas siempre prendidas.
+- Nada que caiga o rebote con física cerca del jugador: animar con Tween y
+  anclado, para no empujarlo.
+- Fácil de entender sin leer: una acción a la vez, texto corto en el centro,
+  y que todo se pueda hacer con el dedo y con control (nada de "presiona R").
 
 ## Seguridad
 

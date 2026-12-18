@@ -86,17 +86,15 @@ local function ponerNombre(modelo, texto)
 	end
 end
 
--- llena las 3 bandejas de la vitrina con "cantidad" bunuelos
-local function ponerBunuelos(modelo, base, cantidad)
-	local carpeta = modelo:FindFirstChild("MisBunuelos")
-	if carpeta then carpeta:Destroy() end
-	carpeta = Instance.new("Folder")
-	carpeta.Name = "MisBunuelos"
-	carpeta.Parent = modelo
+-- llena las 3 bandejas de la vitrina con "cantidad" bunuelos.
+-- Solo agrega o quita los que cambian: rearmar los 100+ buñuelos en cada venta o
+-- fritura mandaba cientos de piezas por la red y ponía lento un celular barato.
+local vitrinas = setmetatable({}, { __mode = "k" }) -- modelo -> { puestos, piezas, carpeta }
 
+local function puestosVitrina(modelo, base)
+	local lista = {}
 	local d = math.max(base.Size.X, base.Size.Y, base.Size.Z)
 	local paso = d * 1.15
-	local puestos = 0
 	for i = 1, 3 do
 		local bandeja = buscar(modelo, "Bandeja__" .. i)
 		if not bandeja then continue end
@@ -106,18 +104,40 @@ local function ponerBunuelos(modelo, base, cantidad)
 		local filas = math.max(1, math.floor(math.min(s.X, s.Z) / paso))
 		for f = 1, filas do
 			for c = 1, columnas do
-				if puestos >= cantidad then return end
 				local u = (c - (columnas + 1) / 2) * paso
 				local v = (f - (filas + 1) / 2) * paso
-				local b = base:Clone()
-				b.Name = "Bunuelo"
-				b.Transparency = 0
-				b.CFrame = bandeja.CFrame
-					* CFrame.new(largoEnX and u or v, s.Y / 2 + d / 2, largoEnX and v or u)
-				b.Parent = carpeta
-				puestos += 1
+				table.insert(lista, bandeja.CFrame
+					* CFrame.new(largoEnX and u or v, s.Y / 2 + d / 2, largoEnX and v or u))
 			end
 		end
+	end
+	return lista
+end
+
+local function ponerBunuelos(modelo, base, cantidad)
+	local v = vitrinas[modelo]
+	if not v then
+		local carpeta = Instance.new("Folder")
+		carpeta.Name = "MisBunuelos"
+		carpeta.Parent = modelo
+		v = { puestos = puestosVitrina(modelo, base), piezas = {}, carpeta = carpeta }
+		vitrinas[modelo] = v
+	end
+	local quiero = math.clamp(math.floor(tonumber(cantidad) or 0), 0, #v.puestos)
+	for i = #v.piezas, quiero + 1, -1 do
+		v.piezas[i]:Destroy()
+		v.piezas[i] = nil
+	end
+	for i = #v.piezas + 1, quiero do
+		local b = base:Clone()
+		b.Name = "Bunuelo"
+		b.Transparency = 0
+		b.CastShadow = false -- sombras de piezas chicas: costo sin ganancia visible
+		b.CanQuery = false
+		b.CanTouch = false
+		b.CFrame = v.puestos[i]
+		b.Parent = v.carpeta
+		v.piezas[i] = b
 	end
 end
 
