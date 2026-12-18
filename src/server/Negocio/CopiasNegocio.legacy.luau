@@ -7,6 +7,7 @@ local ANCHO_PISO = 48        -- studs; con esto se corrige la escala del import
 local TAMANO_PARQUEADERO = Vector3.new(160, 30, 220)
 local SEPARACION = TAMANO_PARQUEADERO.X  -- distancia entre lotes si no existe workspace.Lotes
 local BUNUELOS_INICIALES = 12
+local PLATA_INICIAL = 0
 
 local plantilla = ServerStorage:WaitForChild("Negocio")
 local generadorParqueadero = script.Parent:WaitForChild("Parqueadero")
@@ -174,6 +175,8 @@ local function crearNegocio(jugador)
 	m:PivotTo(destino * fondoCentro:ToObjectSpace(m:GetPivot()))
 	crearParqueadero(m, destino, tam)
 	m.Parent = workspace
+
+	jugador:SetAttribute("Plata", PLATA_INICIAL) -- solo el servidor la cambia
 
 	local base = buscar(m, "Bunuelo__plantilla")
 	if base then

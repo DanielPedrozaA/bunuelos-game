@@ -1,0 +1,84 @@
+# Mejoras por nivel y skins
+
+Última actualización: 17 de diciembre de 2026. Propuesta para revisar con Daniel.
+
+Cada pieza de la panadería sube de nivel como los edificios de Clash of Clans:
+pagas plata, esperas (o no) y la pieza cambia de forma de manera evidente.
+Las skins son aparte: cambian el material y el color, nunca el nivel.
+
+## Reglas visuales
+
+- **El nivel cambia la silueta.** De un nivel al siguiente cambian el tamaño,
+  la forma o se agregan partes grandes (campana, chimenea, banda, cúpula).
+  Un jugador debe poder decir el nivel de una pieza ajena desde lejos.
+- **Los materiales suben con el nivel:** barro y madera → aluminio → acero
+  inoxidable → acero con color y luces → oro.
+- **Más buñuelos a la vista en cada nivel.** La pila de buñuelos es la
+  "barra de progreso" que se ve.
+- **El nivel máximo tiene algo animado** (vapor, buñuelos que giran o
+  saltan, luces) que solo existe en ese nivel.
+- **La skin no tapa el nivel.** Una skin cambia colores y materiales de las
+  piezas `Grupo__nombre`, pero respeta la silueta del nivel. Así una freidora
+  de lava nivel 2 se ve distinta de una de lava nivel 5.
+- Presupuesto: 300 a 1.500 triángulos por pieza y nivel.
+
+## Freidora (generador de buñuelos)
+
+| Nivel | Modelo | Producción (provisional) |
+| --- | --- | --- |
+| 1 | Paila de barro sobre fogón de leña con piedras | 1 cada 5 s |
+| 2 | Paila de aluminio en estufa de gas, con canastilla escurridora | 2 cada 5 s |
+| 3 | Freidora doble de acero inoxidable con campana extractora | 4 cada 5 s |
+| 4 | Freidora industrial con banda transportadora y bandeja de salida | 8 cada 5 s |
+| 5 | Mega freidora dorada con tanque, chimenea y buñuelos flotando | 16 cada 5 s |
+
+Skins: lava, hielo, oro, caldero de bruja, neón.
+
+## Vitrina (capacidad de venta y lo que se puede robar)
+
+| Nivel | Modelo | Capacidad (provisional) |
+| --- | --- | --- |
+| 1 | Bandeja metálica sobre mesa de madera con trapo de cuadros | 12 |
+| 2 | Vitrina pequeña de vidrio recto sobre mostrador | 30 |
+| 3 | Vitrina de vidrio curvo, luz cálida, dos pisos | 75 |
+| 4 | Vitrina larga de tres pisos con letrero de precios | 200 |
+| 5 | Vitrina gigante dorada con cúpula y bandeja giratoria | 500 |
+
+Skins: acuario, cofre pirata, diamante.
+
+## Resto de piezas (por modelar)
+
+| Pieza | Nivel 1 | Nivel 3 | Nivel 5 | Skins |
+| --- | --- | --- | --- | --- |
+| Amasadora | Bowl y cuchara de palo | Batidora planetaria de panadería | Amasadora robot con brazos | Robot, steampunk, licuadora gigante |
+| Horno | Horno de barro | Horno de piso de acero | Horno rotativo gigante con vidrio | Barro, volcán, nave espacial |
+| Caja registradora | Cajón de madera con monedas | Caja con pantalla y datáfono | Caja dorada que escupe billetes | Tragamonedas, cofre, terminal sci-fi |
+| Café y tinto | Olla y pocillos | Greca grande | Máquina de espresso doble | Barril, plata, café espacial |
+| Avena y kumis | Jarra de vidrio | Dispensador de un grifo | Dispensador triple con luces | Poción, lava de avena, laboratorio |
+| Nevera de bebidas | Nevera de icopor | Nevera vertical de una puerta | Nevera de tres puertas iluminada | Ártica, arcade, portal |
+| Mesas | Mesa plástica y butacos | Mesas de madera | Mesas con sombrilla y luces | Rimax, trono, flotantes |
+| Bóveda | Alcancía de marrano | Caja fuerte | Cuarto frío blindado | Cofre mágico, banco suizo, glaciar |
+
+Los niveles 2 y 4 son intermedios entre las columnas.
+
+## Cómo encaja con el diseño
+
+- Producción (freidora, amasadora, horno) y ventas (vitrina, caja, clientes)
+  suben por separado, que es la tensión de `docs/diseno.md`.
+- La vitrina define cuántos buñuelos expuestos hay, y por tanto cuánto se
+  puede robar en un raid. Subirla es más ganancia y más riesgo.
+- Las skins son buen producto de Robux ("decoración exclusiva"), y no dan
+  ventaja de producción.
+
+## Archivos
+
+- `tools/generar_freidoras.py` y `tools/generar_vitrinas.py` generan los
+  cinco niveles de cada pieza, exportan `art/export/freidora_nN.fbx` y
+  `art/export/vitrina_nN.fbx`, y un render de la fila de niveles en
+  `art/renders/`.
+
+## Por decidir
+
+- Costos y tiempos de mejora (¿espera como en Clash of Clans o inmediata?).
+- Si el tamaño del local limita el nivel máximo de cada pieza.
+- Cuántas skins por pieza en el lanzamiento.
