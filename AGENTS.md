@@ -31,6 +31,22 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
 
 - Todo texto que ve el jugador va en español.
 
+## Rendimiento y claridad
+
+El jugador promedio es un niño en un celular barato (ver `docs/pruebas-android.md`).
+Todo cambio tiene que verse bien y correr ahí sin calentar el teléfono.
+
+- Nada de rearmar modelos enteros cuando cambia un número: agregar o quitar
+  solo las piezas que cambian (como la vitrina y la montaña).
+- Toda pieza que se repite muchas veces lleva un tope (la montaña: 220).
+- Piezas chicas sin sombra (`CastShadow = false`), y `CanQuery`/`CanTouch` en
+  false si nadie las toca. Luces sin sombras.
+- Efectos de un solo golpe (`Emit`) en vez de partículas siempre prendidas.
+- Nada que caiga o rebote con física cerca del jugador: animar con Tween y
+  anclado, para no empujarlo.
+- Fácil de entender sin leer: una acción a la vez, texto corto en el centro,
+  y que todo se pueda hacer con el dedo y con control (nada de "presiona R").
+
 ## Seguridad
 
 - El servidor no confía en valores del cliente. Todo lo que llegue por

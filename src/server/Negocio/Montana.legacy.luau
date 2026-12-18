@@ -17,7 +17,7 @@ local MAX_PIEZAS = 220            -- tope de buñuelos visibles en la montaña
 local UNO_A_UNO = 60              -- hasta aquí, un buñuelo visible por buñuelo guardado
 local LUGAR = Vector3.new(28, 0, -30) -- desde la acera: en el parqueadero, a la vista al aparecer
 local PREMIO_POR_META = 1         -- plata del premio por cada buñuelo de la meta (100 -> 100)
-local CAIDAS_POR_CAMBIO = 8       -- buñuelos que caen animados en cada aumento
+local CAIDAS_POR_CAMBIO = 4       -- buñuelos que caen animados en cada aumento
 
 local MASAS = {
 	Color3.fromHex("C9711F"), Color3.fromHex("D9822B"), Color3.fromHex("B8641A"), Color3.fromHex("E39A3B"),

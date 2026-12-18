@@ -41,6 +41,7 @@ local function armarPlantilla()
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Anchored = true
 		p.CanCollide = choca == true
+		p.CastShadow = tam.Magnitude > 3 -- solo las piezas grandes hacen sombra (más liviano en celular)
 		p.Parent = modelo
 		return p
 	end
