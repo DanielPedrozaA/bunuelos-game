@@ -9,27 +9,29 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
-local MAXIMO = 5           -- freidoras por jugador
-local SEGUNDOS = 5         -- cada cuanto produce
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local F = Balance.Freidora
+local MAXIMO = F.Maximo     -- freidoras por jugador
+local SEGUNDOS = F.Segundos -- cada cuanto produce
 local Modelos = require(script.Parent:WaitForChild("ModelosFreidora"))
 -- por nivel: buñuelos que hace sola cada SEGUNDOS, y los que da cada toque a mano
-local PRODUCCION = { 0, 2, 6, 15, 40 }
-local POR_TOQUE = { 3, 5, 8, 12, 20 } -- por tanda frita a mano (x2 si sale perfecta)
+local PRODUCCION = F.Produccion
+local POR_TOQUE = F.PorToque -- por tanda frita a mano (x2 si sale perfecta)
 -- precio para subir al nivel N+1 (índice = nivel actual)
 -- curva de progreso (docs/progreso.md): ~3 min 2ª freidora, ~10 min banda, ~30 min nivel 5, ~60 min 5ª freidora
-local COSTO_MEJORA = { 100, 700, 4000, 35000 }
-local PRIMERA_FRITURA = 6  -- la primera vez sale una tanda grande (momento "wow")
-local ESPERA_TOQUE = 0.25  -- segundos entre toques
+local COSTO_MEJORA = F.CostoMejora
+local PRIMERA_FRITURA = F.PrimeraFritura  -- la primera vez sale una tanda grande (momento "wow")
+local ESPERA_TOQUE = F.EsperaToque  -- segundos entre toques
 -- Freír a mano es un juego de tiempo: el primer toque echa la masa y una barra se
 -- llena en DURA segundos; el segundo toque saca la tanda. Sacarla en la zona dorada
 -- da el doble. Si nadie la saca, a los DURA + QUEMA segundos se quema (sale la mitad).
 -- FreirBarra.local.luau dibuja la barra con los mismos números.
-local DURA = 3
-local QUEMA = 1.5
-local DORADA_DESDE, DORADA_HASTA = 0.6, 0.8
+local DURA = F.Dura
+local QUEMA = F.Quema
+local DORADA_DESDE, DORADA_HASTA = F.DoradaDesde, F.DoradaHasta
 -- precio de la freidora numero N; la primera la regala el tutorial (Inicio).
 -- Una freidora nueva sale en nivel 1 (a mano), así que conviene después de mejorar.
-local COSTOS = { 0, 800, 5000, 25000, 120000 } -- ver docs/progreso.md
+local COSTOS = F.Costos -- ver docs/progreso.md
 
 local plantilla = Modelos.armar(1)
 plantilla.Parent = ReplicatedStorage -- el cliente la usa para la vista previa
@@ -103,7 +105,7 @@ end
 -- el aceite turbo (regalo del tutorial) duplica lo que se frie mientras dure
 local function multiplicador(jugador)
 	local hasta = jugador:GetAttribute("TurboHasta")
-	return (typeof(hasta) == "number" and hasta > os.time()) and 2 or 1
+	return (typeof(hasta) == "number" and hasta > os.time()) and Balance.Inicio.TurboMult or 1
 end
 
 local function actualizarCosto(jugador, carpeta)

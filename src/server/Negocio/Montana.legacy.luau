@@ -6,7 +6,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local PREMIO_POR_META = 1         -- plata del premio por cada buñuelo de la meta (100 -> 100)
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local PREMIO_POR_META = Balance.Economia.PremioPorMeta        -- plata del premio por cada buñuelo de la meta (100 -> 100)
 
 local MASAS = {
 	Color3.fromHex("C9711F"), Color3.fromHex("D9822B"), Color3.fromHex("B8641A"), Color3.fromHex("E39A3B"),

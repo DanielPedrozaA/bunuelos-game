@@ -10,7 +10,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local RunService = game:GetService("RunService")
 
 local VERSION = 1
-local CADA = 60 -- segundos entre guardados automáticos
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local CADA = Balance.Guardado.Cada -- segundos entre guardados automáticos
 
 local ok, almacen = pcall(DataStoreService.GetDataStore, DataStoreService, "Progreso_v1")
 if not ok then

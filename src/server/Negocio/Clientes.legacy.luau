@@ -13,17 +13,19 @@ local ServerStorage = game:GetService("ServerStorage")
 local Debris = game:GetService("Debris")
 local Atuendos = require(script.Parent:WaitForChild("Atuendos"))
 
-local PRECIO = 10            -- plata por buñuelo
-local COMPRA_MIN, COMPRA_MAX = 1, 3
-local CADA = 6               -- segundos entre clientes
-local MAX_ACTIVOS = 2        -- clientes a la vez por negocio al empezar (sube con el nivel, tope 4)
-local PROB_AMIGO = 0.6       -- probabilidad de que el cliente sea un amigo del jugador
-local PROB_ATUENDO_AMIGO = 0.5 -- los vecinos siempre llegan con atuendo típico; los amigos, a veces
-local VIDA_MAXIMA = 150      -- segundos; si se enreda en el camino, desaparece
-local PACIENCIA = 30         -- segundos que espera el primero de la fila (en el tutorial, sin límite)
-local PROPINA = 0.5          -- si lo atiende antes de gastar la mitad de la paciencia
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local K = Balance.Clientes
+local PRECIO = Balance.Economia.PrecioBunuelo -- plata por buñuelo
+local COMPRA_MIN, COMPRA_MAX = K.CompraMin, K.CompraMax
+local CADA = K.Cada               -- segundos entre clientes
+local MAX_ACTIVOS = K.MaxActivos  -- clientes a la vez por negocio al empezar (sube con el nivel, tope K.TopeActivos)
+local PROB_AMIGO = K.ProbAmigo    -- probabilidad de que el cliente sea un amigo del jugador
+local PROB_ATUENDO_AMIGO = K.ProbAtuendoAmigo -- los vecinos siempre llegan con atuendo típico; los amigos, a veces
+local VIDA_MAXIMA = K.VidaMaxima  -- segundos; si se enreda en el camino, desaparece
+local PACIENCIA = K.Paciencia     -- segundos que espera el primero de la fila (en el tutorial, sin límite)
+local PROPINA = K.Propina         -- si lo atiende antes de gastar la mitad de la paciencia
 local SEPARACION = 2.8       -- studs entre clientes de la fila
-local ESPERA_CAJERO = 1.2    -- segundos que tarda el cajero en atender
+local ESPERA_CAJERO = Balance.Caja.EsperaCajero -- segundos que tarda el cajero en atender
 
 -- lo que dicen al pedir y al recibir (cortito, para que un niño lo lea de un vistazo)
 local PIDEN = { "¡%d, porfa!", "¡Quiero %d!", "¡%d calientitos!", "¡Deme %d!" }
@@ -186,7 +188,7 @@ end
 
 -- Lugares para comer al lado de las mesas. Se buscan una vez por negocio con rayos
 -- hacia abajo: un punto de piso libre que tenga una mesa a menos de 2,5 studs.
-local PROB_COMER = 0.5
+local PROB_COMER = K.ProbComer
 local lugaresDe = setmetatable({}, { __mode = "k" }) -- negocio -> { {pos, mira, ocupado} }
 
 local function lugaresParaComer(negocio)
@@ -488,7 +490,7 @@ local function atender(jugador)
 		local nivel = jugador:GetAttribute("NivelMax") or 1
 		local enTutorial = (jugador:GetAttribute("PasoInicio") or 0) ~= 0
 		-- en el tutorial, un cliente a la vez
-		local tope = enTutorial and 1 or math.min(4, MAX_ACTIVOS + nivel // 2)
+		local tope = enTutorial and 1 or math.min(K.TopeActivos, MAX_ACTIVOS + nivel // 2)
 		if (activos[jugador] or 0) < tope then
 			task.spawn(traerCliente, jugador)
 		end
