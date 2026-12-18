@@ -209,7 +209,7 @@ for i,fn in enumerate(NIVELES,1):
     for o in sc.objects: o.select_set(False)
     root.select_set(True)
     for o in root.children: o.select_set(True)
-    if i != 1:  # El nivel 1 ahora sale de tools/disenio/freidora_n1.py
+    if i not in (1, 2):  # Los niveles 1 y 2 ahora salen de tools/disenio/
         bpy.ops.export_scene.fbx(filepath=str(DIR_EXPORT/f'freidora_n{i}.fbx'),use_selection=True,
             object_types={'EMPTY','MESH'},axis_forward='-Z',axis_up='Y')
 for i,t in resumen: print(f'NIVEL {i} TRIS {t}')

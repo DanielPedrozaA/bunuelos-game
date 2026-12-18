@@ -3,10 +3,10 @@ from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 exec(open(sys.argv[1]).read())
 out=sys.argv[2]; sc=bpy.context.scene; sc.frame_set(20)
-col=bpy.data.collections['Freidora_N1']
+col=bpy.data.collections[sys.argv[3] if len(sys.argv)>3 else 'Freidora_N1']
 for o in col.objects:
     n=o.name
-    if n.startswith('FXVapor') or 'plato' in n or n.split('__')[0]=='Tela' or n=='Madera__mesita': o.hide_render=True
+    if n.startswith('FXVapor') or 'plato' in n or 'letrero' in n or n.split('__')[0] in ('Letrero','LetreroBorde','Tela') or n in ('Madera__mesita','Madera__palo'): o.hide_render=True
 sc.render.engine='CYCLES'; sc.cycles.samples=64; sc.cycles.use_denoising=True
 sc.render.resolution_x=sc.render.resolution_y=1024; sc.render.film_transparent=True
 sc.view_settings.view_transform='Standard'; sc.view_settings.look='None'
