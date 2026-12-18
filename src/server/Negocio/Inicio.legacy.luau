@@ -45,6 +45,10 @@ local function mirarHacia(jugador, objetivo)
 end
 
 local function empezar(jugador)
+	-- a qué apunta la guía dorada (Guia.local.luau); vacío = nada que señalar
+	local guia = Instance.new("ObjectValue")
+	guia.Name = "Objetivo"
+	guia.Parent = jugador
 	-- quien vuelve con progreso guardado ya hizo el tutorial
 	if ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador) then
 		jugador:SetAttribute("PasoInicio", LISTO)
@@ -76,6 +80,7 @@ local function empezar(jugador)
 	brillo.OutlineColor = Color3.new(1, 1, 1)
 	brillo.DepthMode = Enum.HighlightDepthMode.Occluded -- que no tape al personaje ni se vea a través de todo
 	brillo.Parent = freidora
+	guia.Value = freidora
 	task.spawn(function()
 		while brillo.Parent do
 			for _, t in { 0.55, 0.85 } do
@@ -90,11 +95,13 @@ local function empezar(jugador)
 	brillo:Destroy()
 	registrar(jugador, 2)
 	jugador:SetAttribute("PasoInicio", CLIENTE)
+	guia.Value = nil -- Clientes.legacy.luau apunta al cliente cuando llega a la caja
 
 	-- 2. primer cliente (lo trae Clientes.legacy.luau apenas frie)
 	if not esperarAtributo(jugador, "Ventas", function(v) return typeof(v) == "number" and v >= 1 end) then return end
 	registrar(jugador, 3)
 	jugador:SetAttribute("PasoInicio", META)
+	if freidora.Parent then guia.Value = freidora end
 
 	-- 3. regalo poco después: primero dar, después pedir
 	task.delay(ESPERA_REGALO, function()
@@ -107,6 +114,7 @@ local function empezar(jugador)
 	if not esperarAtributo(jugador, "NivelMax", function(v) return typeof(v) == "number" and v >= 2 end) then return end
 	registrar(jugador, 5)
 	jugador:SetAttribute("PasoInicio", LISTO)
+	guia.Value = nil
 	conexion:Disconnect()
 end
 
