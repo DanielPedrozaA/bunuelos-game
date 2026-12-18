@@ -3,19 +3,26 @@
 -- El servidor decide cuánto compran y cuánto pagan.
 local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
+local ServerStorage = game:GetService("ServerStorage")
+local Debris = game:GetService("Debris")
 
 local PRECIO = 10            -- plata por buñuelo
 local COMPRA_MIN, COMPRA_MAX = 1, 3
 local CADA = 6               -- segundos entre clientes
-local MAX_ACTIVOS = 2        -- clientes a la vez por negocio
+local MAX_ACTIVOS = 2        -- clientes a la vez por negocio al empezar (sube con el nivel, tope 4)
 local PROB_AMIGO = 0.6       -- probabilidad de que el cliente sea un amigo del jugador
 local VIDA_MAXIMA = 45       -- segundos; si se enreda en el camino, desaparece
+
+-- lo que dicen al pedir y al recibir (cortito, para que un niño lo lea de un vistazo)
+local PIDEN = { "¡%d, porfa!", "¡Quiero %d!", "¡%d calientitos!", "¡Deme %d!" }
+local FELICES = { "¡Deli!", "¡Mmm!", "¡Qué rico!", "¡Gracias!", "¡Los mejores!" }
 
 local NOMBRES = {
 	"Doña Rosa", "Don Jaime", "Doña Gloria", "Don Chucho", "La seño Marta",
 	"El profe Ramiro", "Doña Carmen", "Don Efraín", "La vecina Luz", "Don Álvaro",
 }
 
+local pagarEnCaja = ServerStorage:WaitForChild("PagarEnCaja") -- Caja.legacy.luau
 local amigosDe = {} -- jugador -> lista de { id, nombre }
 local activos = {}  -- jugador -> cantidad de clientes caminando
 
@@ -110,7 +117,8 @@ local function mostrarPago(cabeza, texto, color)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(160, 50)
 	gui.StudsOffset = Vector3.new(0, 2.5, 0)
-	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	gui.MaxDistance = 90
 	local etiqueta = Instance.new("TextLabel")
 	etiqueta.Size = UDim2.fromScale(1, 1)
 	etiqueta.BackgroundTransparency = 1
@@ -131,6 +139,52 @@ local function mostrarPago(cabeza, texto, color)
 		end
 		gui:Destroy()
 	end)
+end
+
+-- globo blanco encima de la cabeza con lo que el cliente pide
+local function globo(cabeza, texto, segundos)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Globo"
+	gui.Size = UDim2.fromOffset(150, 44)
+	gui.StudsOffset = Vector3.new(0, 3.2, 0)
+	gui.LightInfluence = 0
+	gui.MaxDistance = 70
+	local fondo = Instance.new("TextLabel")
+	fondo.Size = UDim2.fromScale(1, 1)
+	fondo.BackgroundColor3 = Color3.new(1, 1, 1)
+	fondo.Font = Enum.Font.FredokaOne
+	fondo.TextScaled = true
+	fondo.TextColor3 = Color3.fromHex("5A3A22")
+	fondo.Text = texto
+	local redondo = Instance.new("UICorner")
+	redondo.CornerRadius = UDim.new(0.5, 0)
+	redondo.Parent = fondo
+	local margen = Instance.new("UIPadding")
+	margen.PaddingLeft, margen.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	margen.PaddingTop, margen.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	margen.Parent = fondo
+	fondo.Parent = gui
+	gui.Parent = cabeza
+	if segundos then Debris:AddItem(gui, segundos) end
+	return gui
+end
+
+-- el cliente salta de felicidad y suelta corazoncitos
+local function celebrarCompra(humano, cabeza)
+	humano.Jump = true
+	local chispas = Instance.new("ParticleEmitter")
+	chispas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	chispas.Color = ColorSequence.new(Color3.fromHex("FF7AB6"), Color3.fromHex("FFD36B"))
+	chispas.Rate = 0
+	chispas.Lifetime = NumberRange.new(0.6, 1)
+	chispas.Speed = NumberRange.new(4, 8)
+	chispas.SpreadAngle = Vector2.new(60, 60)
+	chispas.Size = NumberSequence.new(0.6, 0)
+	chispas.EmissionDirection = Enum.NormalId.Top
+	chispas.Parent = cabeza
+	chispas:Emit(18)
+	Debris:AddItem(chispas, 1.2)
+	globo(cabeza, FELICES[math.random(#FELICES)], 1.6)
 end
 
 local function traerCliente(jugador)
@@ -179,12 +233,26 @@ local function traerCliente(jugador)
 		local cabeza = cuerpo:FindFirstChild("Head")
 		local hay = jugador:GetAttribute("Bunuelos")
 		if jugador.Parent and typeof(hay) == "number" and hay >= 1 then
-			local cantidad = math.min(hay, math.random(COMPRA_MIN, COMPRA_MAX))
-			local pago = cantidad * PRECIO
-			jugador:SetAttribute("Bunuelos", hay - cantidad)
-			jugador:SetAttribute("Plata", (jugador:GetAttribute("Plata") or 0) + pago)
-			jugador:SetAttribute("Ventas", (jugador:GetAttribute("Ventas") or 0) + 1) -- lo escucha Inicio
-			if cabeza then mostrarPago(cabeza, "+" .. pago, Color3.fromHex("FFE066")) end
+			-- con freidoras mejores llegan clientes con más hambre
+			local nivel = math.clamp(jugador:GetAttribute("NivelMax") or 1, 1, 5)
+			local pide = math.random(COMPRA_MIN, COMPRA_MAX) * (1 + (nivel - 1) * 2)
+			local pedido = cabeza and globo(cabeza, string.format(PIDEN[math.random(#PIDEN)], pide))
+			task.wait(0.7)
+			if pedido then pedido:Destroy() end
+			hay = jugador:GetAttribute("Bunuelos") or 0
+			local cantidad = math.min(hay, pide)
+			if cantidad >= 1 and jugador.Parent then
+				local pago = cantidad * PRECIO
+				jugador:SetAttribute("Bunuelos", hay - cantidad)
+				pagarEnCaja:Invoke(jugador, pago)
+				jugador:SetAttribute("Ventas", (jugador:GetAttribute("Ventas") or 0) + 1) -- lo escucha Inicio
+				if cabeza then
+					mostrarPago(cabeza, "+" .. pago, Color3.fromHex("FFE066"))
+					celebrarCompra(humano, cabeza)
+				end
+			elseif cabeza then
+				mostrarPago(cabeza, "¡No hay buñuelos!", Color3.fromHex("FF8A80"))
+			end
 		elseif cabeza then
 			mostrarPago(cabeza, "¡No hay buñuelos!", Color3.fromHex("FF8A80"))
 		end
@@ -204,8 +272,9 @@ local function atender(jugador)
 	if not jugador.Parent then return end
 	task.spawn(traerCliente, jugador)
 	while jugador.Parent do
-		task.wait(CADA)
-		if (activos[jugador] or 0) < MAX_ACTIVOS and (jugador:GetAttribute("Bunuelos") or 0) > 0 then
+		task.wait(math.max(2, CADA - (jugador:GetAttribute("NivelMax") or 1)))
+		local nivel = jugador:GetAttribute("NivelMax") or 1
+		if (activos[jugador] or 0) < math.min(4, MAX_ACTIVOS + nivel // 2) and (jugador:GetAttribute("Bunuelos") or 0) > 0 then
 			task.spawn(traerCliente, jugador)
 		end
 	end
