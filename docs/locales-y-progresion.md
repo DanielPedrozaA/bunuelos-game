@@ -74,7 +74,7 @@ región):
 
 Ya está en el juego (`src/server/Negocio/Atuendos.luau`): los vecinos siempre
 llegan con atuendo y los amigos del jugador la mitad de las veces. Cada atuendo
-son de 3 a 9 piezas simples sin sombra ni colisión, para que no pese en Android.
+son de 4 a 11 piezas simples sin sombra ni colisión, para que no pese en Android.
 Siguiente: silleta de flores, abuela con pañolón, vendedor de tinto con termo,
 hincha con camiseta amarilla.
 
