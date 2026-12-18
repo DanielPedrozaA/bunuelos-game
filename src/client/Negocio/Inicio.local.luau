@@ -105,7 +105,7 @@ local function refrescar()
 	if paso == FREIR then
 		pista.Text = "¡Toca la freidora y fríe!"
 	elseif paso == CLIENTE then
-		pista.Text = "¡Ahí viene tu primer cliente!"
+		pista.Text = "¡Ve a la caja y atiende al cliente!"
 	end
 	pista.Visible = paso == FREIR or paso == CLIENTE
 	if paso ~= ultimoPaso and pista.Visible then latido(escalaPista) end

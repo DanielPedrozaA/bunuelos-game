@@ -14,11 +14,18 @@ local SEGUNDOS = 5         -- cada cuanto produce
 local Modelos = require(script.Parent:WaitForChild("ModelosFreidora"))
 -- por nivel: buñuelos que hace sola cada SEGUNDOS, y los que da cada toque a mano
 local PRODUCCION = { 0, 2, 6, 15, 40 }
-local POR_TOQUE = { 1, 2, 3, 5, 8 }
+local POR_TOQUE = { 3, 5, 8, 12, 20 } -- por tanda frita a mano (x2 si sale perfecta)
 -- precio para subir al nivel N+1 (índice = nivel actual)
 local COSTO_MEJORA = { 100, 600, 4000, 30000 }
 local PRIMERA_FRITURA = 6  -- la primera vez sale una tanda grande (momento "wow")
-local ESPERA_TOQUE = 0.35  -- segundos entre frituras a mano
+local ESPERA_TOQUE = 0.25  -- segundos entre toques
+-- Freír a mano es un juego de tiempo: el primer toque echa la masa y una barra se
+-- llena en DURA segundos; el segundo toque saca la tanda. Sacarla en la zona dorada
+-- da el doble. Si nadie la saca, a los DURA + QUEMA segundos se quema (sale la mitad).
+-- FreirBarra.local.luau dibuja la barra con los mismos números.
+local DURA = 3
+local QUEMA = 1.5
+local DORADA_DESDE, DORADA_HASTA = 0.6, 0.8
 -- precio de la freidora numero N; la primera la regala el tutorial (Inicio).
 -- Una freidora nueva sale en nivel 1 (a mano), así que conviene después de mejorar.
 local COSTOS = { 0, 500, 3000, 20000, 150000 }
@@ -104,26 +111,6 @@ local function saltarBunuelos(freidora, cantidad)
 	if chispas then chispas:Emit(cantidad >= PRIMERA_FRITURA and 40 or 8) end
 end
 
-local ultimoToque = {}
-
-local function freirAMano(jugador, freidora)
-	local negocio = freidora.Parent and freidora.Parent.Parent -- Negocio_<id>/Freidoras/Freidora
-	if not negocio or negocio.Name ~= "Negocio_" .. jugador.UserId then return end -- solo el dueño
-	if os.clock() - (ultimoToque[jugador] or 0) < ESPERA_TOQUE then return end
-	ultimoToque[jugador] = os.clock()
-	local actuales = jugador:GetAttribute("Bunuelos")
-	if typeof(actuales) ~= "number" then return end
-
-	local cantidad = POR_TOQUE[freidora:GetAttribute("Nivel") or 1] or 1
-	if not jugador:GetAttribute("YaFrio") then
-		cantidad = PRIMERA_FRITURA
-	end
-	cantidad *= multiplicador(jugador) * (jugador:GetAttribute("MultEtapa") or 1) -- Renacer.legacy.luau
-	jugador:SetAttribute("Bunuelos", actuales + cantidad)
-	jugador:SetAttribute("YaFrio", true) -- Inicio y Clientes escuchan este atributo
-	saltarBunuelos(freidora, cantidad)
-end
-
 local function corto(n)
 	n = math.floor(n)
 	for _, u in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e4, "K" } } do
@@ -135,6 +122,99 @@ local function corto(n)
 	end
 	local t = tostring(n):reverse():gsub("(%d%d%d)", "%1."):reverse()
 	return (t:gsub("^%.", ""))
+end
+
+local ultimoToque = {}
+local tandas = {} -- freidora -> { inicio, boton } mientras hay una tanda en el aceite
+
+-- letrerito que sube encima de la freidora ("¡PERFECTO! +6")
+local function letreroResultado(freidora, texto, color)
+	local cuerpo = freidora:FindFirstChild("Cuerpo") or freidora.PrimaryPart
+	if not cuerpo then return end
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(220, 50)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 5.5, 0)
+	b.AlwaysOnTop = true -- que el personaje no lo tape
+	b.LightInfluence = 0
+	b.MaxDistance = 60
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, 1)
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.Text = texto
+	local borde = Instance.new("UIStroke")
+	borde.Color = Color3.fromHex("1E1512")
+	borde.Thickness = 3
+	borde.Parent = l
+	l.Parent = b
+	b.Parent = cuerpo
+	TweenService:Create(b, TweenInfo.new(1.2), { StudsOffsetWorldSpace = Vector3.new(0, 8, 0) }):Play()
+	Debris:AddItem(b, 1.3)
+end
+
+local function sumar(jugador, freidora, cantidad)
+	local actuales = jugador:GetAttribute("Bunuelos")
+	if typeof(actuales) ~= "number" then return 0 end
+	cantidad = math.max(1, math.floor(cantidad * multiplicador(jugador) * (jugador:GetAttribute("MultEtapa") or 1))) -- Renacer.legacy.luau
+	jugador:SetAttribute("Bunuelos", actuales + cantidad)
+	saltarBunuelos(freidora, cantidad)
+	return cantidad
+end
+
+-- sacar la tanda: el servidor mide el tiempo con su propio reloj
+local function sacar(jugador, freidora, quemada)
+	local tanda = tandas[freidora]
+	if not tanda then return end
+	tandas[freidora] = nil
+	freidora:SetAttribute("FrieDesde", nil)
+	if tanda.boton.Parent then tanda.boton.ActionText = "Freír" end
+	local base = POR_TOQUE[freidora:GetAttribute("Nivel") or 1] or 1
+	local avance = (os.clock() - tanda.inicio) / DURA
+	if quemada then
+		local n = sumar(jugador, freidora, math.ceil(base / 2))
+		letreroResultado(freidora, `¡Se quemó! +{corto(n)}`, Color3.fromHex("FF8A80"))
+	elseif avance >= DORADA_DESDE - 0.03 and avance <= DORADA_HASTA + 0.03 then
+		-- un poco de margen por el retraso de la red
+		local n = sumar(jugador, freidora, base * 2)
+		letreroResultado(freidora, `¡PERFECTO! +{corto(n)}`, Color3.fromHex("FFD36B"))
+		jugador:SetAttribute("Perfectos", (jugador:GetAttribute("Perfectos") or 0) + 1)
+	else
+		local n = sumar(jugador, freidora, base)
+		letreroResultado(freidora, `+{corto(n)}`, Color3.fromHex("FFF1C9"))
+	end
+end
+
+local function freirAMano(jugador, freidora, boton)
+	local negocio = freidora.Parent and freidora.Parent.Parent -- Negocio_<id>/Freidoras/Freidora
+	if not negocio or negocio.Name ~= "Negocio_" .. jugador.UserId then return end -- solo el dueño
+	if os.clock() - (ultimoToque[jugador] or 0) < ESPERA_TOQUE then return end
+	ultimoToque[jugador] = os.clock()
+	if typeof(jugador:GetAttribute("Bunuelos")) ~= "number" then return end
+
+	if not jugador:GetAttribute("YaFrio") then
+		-- la primera vez sale una tanda grande de una: el "wow" antes de enseñar el tiempo
+		local actuales = jugador:GetAttribute("Bunuelos")
+		local cantidad = PRIMERA_FRITURA * (jugador:GetAttribute("MultEtapa") or 1)
+		jugador:SetAttribute("Bunuelos", actuales + cantidad)
+		jugador:SetAttribute("YaFrio", true) -- Inicio y Clientes escuchan este atributo
+		saltarBunuelos(freidora, cantidad)
+		return
+	end
+
+	if tandas[freidora] then
+		sacar(jugador, freidora, false)
+		return
+	end
+	local tanda = { inicio = os.clock(), boton = boton }
+	tandas[freidora] = tanda
+	freidora:SetAttribute("FrieDesde", workspace:GetServerTimeNow())
+	boton.ActionText = "¡Sacar!"
+	task.delay(DURA + QUEMA, function()
+		if tandas[freidora] ~= tanda then return end
+		if freidora.Parent then sacar(jugador, freidora, true) else tandas[freidora] = nil end
+	end)
 end
 
 local function actualizarNivelMax(jugador, carpeta)
@@ -192,7 +272,7 @@ local function ponerFreidora(jugador, carpeta, destino, nivel, puesto)
 	boton.RequiresLineOfSight = false
 	boton.Parent = freidora:FindFirstChild("Cuerpo") or freidora.PrimaryPart
 	boton.Triggered:Connect(function(quien)
-		freirAMano(quien, freidora)
+		freirAMano(quien, freidora, boton)
 	end)
 
 	-- mejorar: botón con el precio y una flecha verde que salta cuando alcanza la plata

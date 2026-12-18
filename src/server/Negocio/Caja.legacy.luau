@@ -1,20 +1,17 @@
--- Caja registradora: después del tutorial los clientes pagan en la caja del
--- mostrador y la plata se apila ahí. El jugador la cobra tocando la caja (o
--- pasando por encima). Cobrar a mano al principio; contratar un cajero la
--- automatiza (como las freidoras: automatizar se gana).
--- Durante el tutorial la plata va directo al jugador, para no enseñar dos cosas
--- a la vez. Clientes.legacy.luau llama a ServerStorage.PagarEnCaja.
+-- Caja registradora en la punta del mostrador. Ahí se para la fila de clientes
+-- (Clientes.legacy.luau): el jugador los atiende a mano y la plata entra de una,
+-- con monedas que saltan de la caja. Contratar un cajero automatiza la atención
+-- (como las freidoras: automatizar se gana). Clientes llama a ServerStorage.PagarEnCaja.
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local COSTO_CAJERO = 2000
-local MAX_MONEDAS = 24 -- monedas visibles en la pila (tope para celular)
 local DORADO = Color3.fromHex("FFD36B")
 local CONTORNO = Color3.fromHex("1E1512")
 
-local cajas = {} -- jugador -> { modelo, cuerpo, pila, texto, monedas = {} }
+local cajas = {} -- jugador -> { modelo, cuerpo, cajero }
 
 local function corto(n)
 	n = math.floor(n)
@@ -95,7 +92,7 @@ local function lugarCaja(negocio)
 	return CFrame.new(Vector3.new(punto.X, arriba, punto.Z)) * cf.Rotation
 end
 
-local cobrar, contratar
+local contratar
 
 local function armar(jugador, negocio)
 	local base = lugarCaja(negocio)
@@ -107,33 +104,13 @@ local function armar(jugador, negocio)
 		Color3.fromHex("7CFF6B"), nil, Enum.Material.Neon)
 	pieza(modelo, "Teclas", Vector3.new(2.1, 0.2, 0.9), base * CFrame.new(0, 1.7, -0.45), Color3.fromHex("FFF6E5"))
 	pieza(modelo, "Cajon", Vector3.new(2.9, 0.5, 2.3), base * CFrame.new(0, 0.25, 0), Color3.fromHex("2B2B2B"))
-	local pila = pieza(modelo, "Pila", Vector3.new(0.2, 0.2, 0.2), base * CFrame.new(2.4, 0, 0), DORADO)
-	pila.Transparency = 1
-	-- zona invisible grande: tocarla o pasar por encima cobra (fácil para un niño)
-	local zona = pieza(modelo, "Zona", Vector3.new(5, 6, 5), base * CFrame.new(0, 1, 0), DORADO)
-	zona.Transparency = 1
-	zona.CanTouch = true
 	modelo.PrimaryPart = cuerpo
 	modelo.Parent = negocio
-
-	local cartel, texto = letrero(cuerpo, 4, 180, 48)
-	cartel.Enabled = false
-
-	local boton = Instance.new("ProximityPrompt")
-	boton.Name = "Cobrar"
-	boton.ActionText = "Cobrar"
-	boton.ObjectText = "Caja"
-	boton.HoldDuration = 0
-	boton.MaxActivationDistance = 12
-	boton.RequiresLineOfSight = false
-	boton.Enabled = false
-	boton.Parent = cuerpo
-	boton.Triggered:Connect(function(quien) if quien == jugador then cobrar(jugador) end end)
 
 	local cajero = Instance.new("ProximityPrompt")
 	cajero.Name = "Cajero"
 	cajero.ActionText = `Contratar cajero: {corto(COSTO_CAJERO)}`
-	cajero.ObjectText = "Cobra solo"
+	cajero.ObjectText = "Atiende a los clientes solo"
 	cajero.KeyboardKeyCode = Enum.KeyCode.F
 	cajero.GamepadKeyCode = Enum.KeyCode.ButtonY
 	cajero.HoldDuration = 0
@@ -144,59 +121,26 @@ local function armar(jugador, negocio)
 	cajero.Parent = cuerpo
 	cajero.Triggered:Connect(function(quien) if quien == jugador then contratar(jugador) end end)
 
-	zona.Touched:Connect(function(otro)
-		local p = Players:GetPlayerFromCharacter(otro.Parent)
-		if p == jugador then cobrar(jugador) end
-	end)
-
-	cajas[jugador] = { modelo = modelo, cuerpo = cuerpo, pila = pila, cartel = cartel, texto = texto,
-		boton = boton, cajero = cajero, monedas = {} }
+	cajas[jugador] = { modelo = modelo, cuerpo = cuerpo, cajero = cajero }
 end
 
 local function refrescar(jugador)
 	local c = cajas[jugador]
 	if not c then return end
-	local monto = jugador:GetAttribute("Caja") or 0
 	local auto = jugador:GetAttribute("Cajero") == true
-	c.cartel.Enabled = monto > 0
-	c.texto.Text = corto(monto)
-	c.boton.Enabled = monto > 0
 	c.cajero.Enabled = not auto and (jugador:GetAttribute("PasoInicio") or 0) == 0
-	-- pila de monedas: crece con el logaritmo del monto, con tope
-	local quiero = monto <= 0 and 0 or math.min(MAX_MONEDAS, math.floor(3 + 5 * math.log10(monto)))
-	for i = #c.monedas, quiero + 1, -1 do
-		c.monedas[i]:Destroy()
-		c.monedas[i] = nil
-	end
-	for i = #c.monedas + 1, quiero do
-		local torre = (i - 1) % 3
-		local alto = (i - 1) // 3
-		local m = pieza(c.modelo, "Moneda", Vector3.new(0.18, 0.75, 0.75),
-			c.pila.CFrame * CFrame.new((torre - 1) * 0.55, 0.1 + alto * 0.2, (torre == 1) and 0.35 or 0) * CFrame.Angles(0, 0, math.rad(90)),
-			DORADO, Enum.PartType.Cylinder, Enum.Material.Foil)
-		m.CanQuery = false
-		m.CanTouch = false
-		c.monedas[i] = m
-	end
 end
 
-local ultimoCobro = {}
-cobrar = function(jugador)
-	if os.clock() - (ultimoCobro[jugador] or 0) < 0.5 then return end
-	local monto = jugador:GetAttribute("Caja") or 0
-	if monto <= 0 then return end
-	ultimoCobro[jugador] = os.clock()
-	jugador:SetAttribute("Caja", 0)
-	jugador:SetAttribute("Plata", (jugador:GetAttribute("Plata") or 0) + monto)
+-- monedas que saltan de la caja y "+120" grande
+local function cobrar(jugador, monto)
 	local c = cajas[jugador]
 	if not c then return end
-	-- monedas que saltan de la caja y "+120" grande
-	for i = 1, 10 do
+	for i = 1, 6 do
 		local m = pieza(workspace, "MonedaVolando", Vector3.new(0.18, 0.7, 0.7), c.cuerpo.CFrame * CFrame.new(0, 1, 0),
 			DORADO, Enum.PartType.Cylinder, Enum.Material.Foil)
 		m.CanQuery = false
 		m.CanTouch = false
-		local destino = c.cuerpo.CFrame * CFrame.new(math.random(-30, 30) / 10, 5 + math.random() * 3, math.random(-30, 30) / 10)
+		local destino = c.cuerpo.CFrame * CFrame.new(math.random(-20, 20) / 10, 4 + math.random() * 2, math.random(-20, 20) / 10)
 		TweenService:Create(m, TweenInfo.new(0.5 + i * 0.03, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ CFrame = destino * CFrame.Angles(0, math.random() * 6, math.rad(90)), Size = Vector3.new(0.05, 0.2, 0.2) }):Play()
 		Debris:AddItem(m, 0.7)
@@ -222,7 +166,6 @@ contratar = function(jugador)
 	end
 	jugador:SetAttribute("Plata", plata - COSTO_CAJERO)
 	jugador:SetAttribute("Cajero", true)
-	cobrar(jugador) -- lo que había, de una
 	local c = cajas[jugador]
 	if c then
 		local b, l = letrero(c.cuerpo, 5.5, 300, 56)
@@ -235,18 +178,14 @@ contratar = function(jugador)
 	refrescar(jugador)
 end
 
--- lo usa Clientes.legacy.luau: decide si la plata va a la caja o directo al jugador
+-- lo usa Clientes.legacy.luau cuando se atiende a un cliente
 local pagar = Instance.new("BindableFunction")
 pagar.Name = "PagarEnCaja"
 pagar.Parent = ServerStorage
 pagar.OnInvoke = function(jugador, monto)
 	if typeof(monto) ~= "number" or monto <= 0 then return end
-	local enTutorial = (jugador:GetAttribute("PasoInicio") or 0) ~= 0
-	if enTutorial or jugador:GetAttribute("Cajero") or not cajas[jugador] then
-		jugador:SetAttribute("Plata", (jugador:GetAttribute("Plata") or 0) + monto)
-	else
-		jugador:SetAttribute("Caja", (jugador:GetAttribute("Caja") or 0) + monto)
-	end
+	jugador:SetAttribute("Plata", (jugador:GetAttribute("Plata") or 0) + monto)
+	cobrar(jugador, monto)
 end
 
 local function seguir(jugador)
@@ -254,7 +193,7 @@ local function seguir(jugador)
 	if not negocio then return end
 	jugador:SetAttribute("Caja", 0)
 	armar(jugador, negocio)
-	for _, a in { "Caja", "Cajero", "PasoInicio" } do
+	for _, a in { "Cajero", "PasoInicio" } do
 		jugador:GetAttributeChangedSignal(a):Connect(function() refrescar(jugador) end)
 	end
 	refrescar(jugador)
@@ -264,5 +203,4 @@ Players.PlayerAdded:Connect(seguir)
 for _, jugador in Players:GetPlayers() do task.spawn(seguir, jugador) end
 Players.PlayerRemoving:Connect(function(jugador)
 	cajas[jugador] = nil
-	ultimoCobro[jugador] = nil
 end)

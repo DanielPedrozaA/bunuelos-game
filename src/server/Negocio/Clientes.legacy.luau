@@ -1,4 +1,9 @@
--- Clientes NPC: caminan desde la acera hasta el mostrador, compran buñuelos y se van.
+-- Clientes NPC: entran desde la acera y hacen fila frente a la caja. El primero
+-- de la fila pide (globo con el número y una barra de paciencia) y el jugador lo
+-- atiende a mano con el botón "Atender": entrega los buñuelos y cobra. Si lo
+-- atiende rápido deja propina; si se demora mucho, el cliente se va bravo. Si no
+-- hay suficientes buñuelos, el cliente espera (hay que freír más).
+-- Con el cajero contratado (Caja.legacy.luau) la fila se atiende sola.
 -- Algunos tienen el avatar de amigos del jugador ("¡yo conozco a ese!").
 -- El servidor decide cuánto compran y cuánto pagan.
 local Players = game:GetService("Players")
@@ -11,7 +16,11 @@ local COMPRA_MIN, COMPRA_MAX = 1, 3
 local CADA = 6               -- segundos entre clientes
 local MAX_ACTIVOS = 2        -- clientes a la vez por negocio al empezar (sube con el nivel, tope 4)
 local PROB_AMIGO = 0.6       -- probabilidad de que el cliente sea un amigo del jugador
-local VIDA_MAXIMA = 60       -- segundos; si se enreda en el camino, desaparece
+local VIDA_MAXIMA = 150      -- segundos; si se enreda en el camino, desaparece
+local PACIENCIA = 30         -- segundos que espera el primero de la fila (en el tutorial, sin límite)
+local PROPINA = 0.5          -- si lo atiende antes de gastar la mitad de la paciencia
+local SEPARACION = 2.8       -- studs entre clientes de la fila
+local ESPERA_CAJERO = 1.2    -- segundos que tarda el cajero en atender
 
 -- lo que dicen al pedir y al recibir (cortito, para que un niño lo lea de un vistazo)
 local PIDEN = { "¡%d, porfa!", "¡Quiero %d!", "¡%d calientitos!", "¡Deme %d!" }
@@ -25,6 +34,8 @@ local NOMBRES = {
 local pagarEnCaja = ServerStorage:WaitForChild("PagarEnCaja") -- Caja.legacy.luau
 local amigosDe = {} -- jugador -> lista de { id, nombre }
 local activos = {}  -- jugador -> cantidad de clientes caminando
+local filas = {}    -- jugador -> lista de clientes en la fila, el primero es el que pide
+local AMARILLO, VERDE, ROJO = Color3.fromHex("FFE066"), Color3.fromHex("5AD17A"), Color3.fromHex("FF6B5A")
 
 -- busca por nombre exacto y, si no, la primera pieza cuyo nombre empiece así
 local function buscar(modelo, nombre)
@@ -69,23 +80,6 @@ local function crearCuerpo(jugador)
 		return modelo, NOMBRES[math.random(#NOMBRES)]
 	end
 	return nil
-end
-
--- punto del lado de los clientes del mostrador (el más cercano a la puerta)
-local function puntoMostrador(negocio)
-	local mostrador = buscar(negocio, "Madera__mostrador")
-	if not mostrador then return nil end
-	local puerta = buscar(negocio, "Piedra__escfre0") or buscar(negocio, "Anden__acera")
-	local cf, s = mostrador.CFrame, mostrador.Size
-	local eje = s.X < s.Z and cf.RightVector or cf.LookVector -- el lado corto del mostrador
-	local fondo = (s.X < s.Z and s.X or s.Z) / 2 + 2.5
-	local a = cf.Position + eje * fondo
-	local b = cf.Position - eje * fondo
-	local destino = a
-	if puerta and (b - puerta.Position).Magnitude < (a - puerta.Position).Magnitude then
-		destino = b
-	end
-	return Vector3.new(destino.X, cf.Position.Y - s.Y / 2 + 3, destino.Z), cf.Position
 end
 
 local function caminar(humano, raiz, destino, hasta)
@@ -286,12 +280,69 @@ local function comer(humano, raiz, cuerpo, lugar, hasta)
 	lugar.ocupado = false
 end
 
+-- puesto i de la fila: frente a la caja y hacia atrás a lo largo del mostrador
+local function puestoFila(negocio, i)
+	local caja = negocio:FindFirstChild("Caja")
+	local piso = buscar(negocio, "Piso__base")
+	if not caja or not caja.PrimaryPart or not piso then return nil end
+	local rel = piso.CFrame:PointToObjectSpace(caja.PrimaryPart.Position)
+	local pos = piso.CFrame * Vector3.new(rel.X - (i - 1) * SEPARACION, piso.Size.Y / 2 + 3, rel.Z - 3.6)
+	local mira = piso.CFrame * Vector3.new(rel.X - (i - 1) * SEPARACION, piso.Size.Y / 2 + 3, rel.Z)
+	return pos, mira
+end
+
+-- globo con el pedido y la barra de paciencia
+local function globoPedido(cabeza, texto)
+	local gui = globo(cabeza, texto)
+	gui.Size = UDim2.fromOffset(150, 60)
+	gui.StudsOffset = Vector3.new(0, 3.4, 0)
+	local fondo = gui:FindFirstChildOfClass("TextLabel")
+	fondo.Size = UDim2.new(1, 0, 0, 44)
+	local barra = Instance.new("Frame")
+	barra.Position = UDim2.new(0.1, 0, 0, 48)
+	barra.Size = UDim2.new(0.8, 0, 0, 10)
+	barra.BackgroundColor3 = Color3.fromHex("3A2A20")
+	barra.Parent = gui
+	Instance.new("UICorner", barra).CornerRadius = UDim.new(1, 0)
+	local relleno = Instance.new("Frame")
+	relleno.Size = UDim2.fromScale(1, 1)
+	relleno.BackgroundColor3 = VERDE
+	relleno.Parent = barra
+	Instance.new("UICorner", relleno).CornerRadius = UDim.new(1, 0)
+	return gui, relleno, fondo
+end
+
+-- entregar el pedido: el servidor revisa que haya buñuelos y cobra
+local function entregar(jugador, c, solo)
+	if c.atendido then return end
+	local hay = jugador:GetAttribute("Bunuelos")
+	if typeof(hay) ~= "number" or hay < c.pide then
+		if os.clock() - (c.avisoFalta or 0) > 2 and c.cabeza then
+			c.avisoFalta = os.clock()
+			mostrarPago(c.cabeza, "¡Faltan buñuelos!", Color3.fromHex("FF8A80"))
+		end
+		return
+	end
+	c.atendido = true
+	jugador:SetAttribute("Bunuelos", hay - c.pide)
+	local pago = c.pide * PRECIO
+	local propina = 0
+	if not solo and c.queda and c.queda > 1 - PROPINA then
+		propina = math.ceil(pago * PROPINA)
+	end
+	pagarEnCaja:Invoke(jugador, pago + propina)
+	jugador:SetAttribute("Ventas", (jugador:GetAttribute("Ventas") or 0) + 1) -- lo escucha Inicio
+	if c.cabeza then
+		mostrarPago(c.cabeza, propina > 0 and `+{pago + propina} ¡Propina!` or ("+" .. pago), AMARILLO)
+		celebrarCompra(c.humano, c.cabeza)
+	end
+end
+
 local function traerCliente(jugador)
 	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
 	local acera = negocio and buscar(negocio, "Anden__acera")
-	if not acera then return end
-	local mostrador, centroMostrador = puntoMostrador(negocio)
-	if not mostrador then return end
+	local fila = filas[jugador]
+	if not acera or not fila or not puestoFila(negocio, 1) then return end
 
 	activos[jugador] = (activos[jugador] or 0) + 1
 	local cuerpo, nombre = crearCuerpo(jugador)
@@ -319,61 +370,106 @@ local function traerCliente(jugador)
 	cuerpo.Parent = carpeta
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 
+	-- cuánto pide: con freidoras mejores llegan clientes con más hambre
+	local nivel = math.clamp(jugador:GetAttribute("NivelMax") or 1, 1, 5)
+	local pide = math.random(COMPRA_MIN, COMPRA_MAX) * (1 + (nivel - 1) * 2)
+		* (jugador:GetAttribute("MultEtapa") or 1) -- cada etapa (renacer) vende x1000
+	local c = { cuerpo = cuerpo, humano = humano, raiz = raiz, cabeza = cuerpo:FindFirstChild("Head"), pide = pide }
+	table.insert(fila, c)
+
 	local hasta = os.clock() + VIDA_MAXIMA
-	caminar(humano, raiz, mostrador, hasta)
-	if cuerpo.Parent then
-		raiz.CFrame = CFrame.lookAt(raiz.Position, Vector3.new(centroMostrador.X, raiz.Position.Y, centroMostrador.Z))
-		task.wait(0.6)
-		-- espera un poco si no hay buñuelos
-		local espera = os.clock() + 4
-		while (jugador:GetAttribute("Bunuelos") or 0) < 1 and os.clock() < espera and jugador.Parent do
-			task.wait(0.25)
+	-- camina hasta el final de la fila (la fila pudo avanzar mientras tanto)
+	caminar(humano, raiz, (puestoFila(negocio, #fila)), hasta)
+
+	local boton = Instance.new("ProximityPrompt")
+	boton.Name = "Atender"
+	boton.ActionText = "Atender"
+	boton.ObjectText = `Quiere {pide}`
+	boton.HoldDuration = 0
+	boton.MaxActivationDistance = 10
+	boton.RequiresLineOfSight = false
+	boton.Enabled = false
+	boton:SetAttribute("SoloDueno", jugador.UserId) -- los demás no lo ven (Avisos.local.luau)
+	boton.Parent = raiz
+	boton.Triggered:Connect(function(quien)
+		if quien == jugador and filas[jugador] and filas[jugador][1] == c then
+			entregar(jugador, c, false)
 		end
-		local cabeza = cuerpo:FindFirstChild("Head")
-		local hay = jugador:GetAttribute("Bunuelos")
-		if jugador.Parent and typeof(hay) == "number" and hay >= 1 then
-			-- con freidoras mejores llegan clientes con más hambre
-			local nivel = math.clamp(jugador:GetAttribute("NivelMax") or 1, 1, 5)
-			local pide = math.random(COMPRA_MIN, COMPRA_MAX) * (1 + (nivel - 1) * 2)
-				* (jugador:GetAttribute("MultEtapa") or 1) -- cada etapa (renacer) vende x1000
-			local pedido = cabeza and globo(cabeza, string.format(PIDEN[math.random(#PIDEN)], pide))
-			task.wait(0.7)
-			if pedido then pedido:Destroy() end
-			hay = jugador:GetAttribute("Bunuelos") or 0
-			local cantidad = math.min(hay, pide)
-			if cantidad >= 1 and jugador.Parent then
-				local pago = cantidad * PRECIO
-				jugador:SetAttribute("Bunuelos", hay - cantidad)
-				pagarEnCaja:Invoke(jugador, pago)
-				jugador:SetAttribute("Ventas", (jugador:GetAttribute("Ventas") or 0) + 1) -- lo escucha Inicio
-				if cabeza then
-					mostrarPago(cabeza, "+" .. pago, Color3.fromHex("FFE066"))
-					celebrarCompra(humano, cabeza)
+	end)
+
+	local pedido, relleno
+	local empezo
+	while cuerpo.Parent and jugador.Parent and not c.atendido and os.clock() < hasta do
+		local puesto = table.find(fila, c)
+		if not puesto then break end
+		local pos, mira = puestoFila(negocio, puesto)
+		if not pos then break end
+		local plano = Vector3.new(pos.X - raiz.Position.X, 0, pos.Z - raiz.Position.Z)
+		if plano.Magnitude > 1.2 then
+			humano:MoveTo(pos)
+		end
+		-- el primero pide cuando llega (si otro lo empuja un poco, sigue pidiendo)
+		if puesto == 1 and (empezo or plano.Magnitude <= 1.2) then
+			if not empezo then
+				-- llegó a la caja: mira al mostrador y pide
+				empezo = os.clock()
+				raiz.CFrame = CFrame.lookAt(raiz.Position, Vector3.new(mira.X, raiz.Position.Y, mira.Z))
+				if c.cabeza then
+					pedido, relleno = globoPedido(c.cabeza, string.format(PIDEN[math.random(#PIDEN)], pide))
 				end
-			elseif cabeza then
-				mostrarPago(cabeza, "¡No hay buñuelos!", Color3.fromHex("FF8A80"))
+				boton.Enabled = true
+				-- en el tutorial la guía apunta a este cliente
+				if (jugador:GetAttribute("PasoInicio") or 0) == 2 then
+					local guia = jugador:FindFirstChild("Objetivo")
+					if guia then guia.Value = raiz end
+				end
 			end
-		elseif cabeza then
-			mostrarPago(cabeza, "¡No hay buñuelos!", Color3.fromHex("FF8A80"))
+			local enTutorial = (jugador:GetAttribute("PasoInicio") or 0) ~= 0
+			c.queda = enTutorial and 1 or math.max(0, 1 - (os.clock() - empezo) / PACIENCIA)
+			if relleno then
+				relleno.Size = UDim2.fromScale(c.queda, 1)
+				relleno.BackgroundColor3 = c.queda > 0.5 and VERDE or c.queda > 0.25 and AMARILLO or ROJO
+			end
+			if jugador:GetAttribute("Cajero") and os.clock() - empezo > ESPERA_CAJERO then
+				entregar(jugador, c, true)
+			end
+			if c.queda <= 0 then
+				if c.cabeza then
+					mostrarPago(c.cabeza, "¡Qué demora! Se fue", ROJO)
+				end
+				break
+			end
 		end
+		task.wait(0.25)
+	end
+	boton:Destroy()
+	if pedido then pedido:Destroy() end
+	local i = table.find(fila, c)
+	if i then table.remove(fila, i) end
+	if activos[jugador] then activos[jugador] -= 1 end
+
+	if cuerpo.Parent and c.atendido then
 		task.wait(0.8)
 		-- a veces se queda a comer en una mesa (el local se ve vivo)
-		if cuerpo.Parent and math.random() < PROB_COMER then
+		if math.random() < PROB_COMER then
 			local libres = {}
 			for _, l in lugaresParaComer(negocio) do
 				if not l.ocupado then table.insert(libres, l) end
 			end
 			if #libres > 0 then
-				comer(humano, raiz, cuerpo, libres[math.random(#libres)], hasta)
+				comer(humano, raiz, cuerpo, libres[math.random(#libres)], os.clock() + 40)
 			end
 		end
-		caminar(humano, raiz, inicio, hasta)
+	end
+	if cuerpo.Parent then
+		humano.WalkSpeed = c.atendido and 12 or 16
+		caminar(humano, raiz, inicio, os.clock() + 30)
 	end
 	cuerpo:Destroy()
-	if activos[jugador] then activos[jugador] -= 1 end
 end
 
 local function atender(jugador)
+	filas[jugador] = {}
 	task.spawn(cargarAmigos, jugador)
 	-- el primer cliente llega apenas el jugador frie por primera vez
 	while jugador.Parent and not jugador:GetAttribute("YaFrio") do
@@ -384,7 +480,10 @@ local function atender(jugador)
 	while jugador.Parent do
 		task.wait(math.max(2, CADA - (jugador:GetAttribute("NivelMax") or 1)))
 		local nivel = jugador:GetAttribute("NivelMax") or 1
-		if (activos[jugador] or 0) < math.min(4, MAX_ACTIVOS + nivel // 2) and (jugador:GetAttribute("Bunuelos") or 0) > 0 then
+		local enTutorial = (jugador:GetAttribute("PasoInicio") or 0) ~= 0
+		-- en el tutorial, un cliente a la vez
+		local tope = enTutorial and 1 or math.min(4, MAX_ACTIVOS + nivel // 2)
+		if (activos[jugador] or 0) < tope then
 			task.spawn(traerCliente, jugador)
 		end
 	end
@@ -398,4 +497,5 @@ end
 Players.PlayerRemoving:Connect(function(jugador)
 	amigosDe[jugador] = nil
 	activos[jugador] = nil
+	filas[jugador] = nil
 end)
