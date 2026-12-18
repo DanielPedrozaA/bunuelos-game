@@ -56,9 +56,13 @@ La moneda de compra es la plata, y la plata sale de vender buñuelos, y esa deci
 | Buñuelos | Lo que producen las freidoras | Se venden a los clientes; los que están expuestos se pueden robar en un raid |
 | Plata | Lo que se gana al vender | Comprar freidoras, locales, decoración y defensas |
 
-Hay dos líneas de mejora que se equilibran entre sí:
+Hay dos líneas de crecimiento que se equilibran entre sí:
 
-- **Producción:** más freidoras y mejores.
+- **Producción:** más freidoras y de mejor nivel. Cada nivel es una máquina
+  distinta que se compra aparte y va al inventario; el jugador pone y quita las
+  que quiera, y solo las que están puestas en el local producen. No se "sube"
+  una existente (decidido el 18 de diciembre de 2026). El límite es el espacio
+  del local, no un número de máquinas.
 - **Ventas:** más clientes, más mostrador, mejor precio.
 
 Si solo se mejora una, la otra se vuelve el cuello de botella. Esa tensión es lo que da decisiones al jugador.
@@ -92,13 +96,13 @@ Valores actuales del prototipo, que son provisionales:
 
 | Dato | Valor actual |
 | --- | --- |
-| Máximo de freidoras | 5 |
+| Máximo de freidoras | 5 hoy en el código; la regla nueva es sin tope, solo el espacio del local |
 | Producción por freidora | 1 buñuelo cada 5 segundos |
 | Costo | La primera es gratis (la da el tutorial); después 50, 250, 1.000 y 5.000 de plata |
 | Freír a mano | Tocar la freidora ("Freír") da 1 buñuelo; la primera vez da 6 |
 | Colocación | Botón en pantalla, vista previa, **R** gira 45°, clic coloca |
 
-Falta que haya versiones mejores (los niveles de `docs/mejoras-y-skins.md`) y poder recoger o mover una freidora ya colocada.
+Falta que haya versiones mejores (los niveles de `docs/mejoras-y-skins.md`, que se compran como máquinas aparte) y poder recoger o mover una freidora ya colocada.
 
 ## Clientes
 
@@ -193,7 +197,7 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
 - **Renacer** abre la siguiente etapa (un edificio o zona nueva), no es solo un
   multiplicador. Así el juego no se acaba.
 - Etapa 1 se termina en ~15 minutos; los saltos entre niveles van más o menos a
-  1, 5, 15 y 45 minutos (la primera mejora siempre en menos de 2).
+  1, 5, 15 y 45 minutos (la primera compra nueva siempre en menos de 2).
 - No se explica en el tutorial: las etapas siguientes se ven de lejos o con "?".
 
 **Lo que ya está en el juego**
@@ -208,7 +212,8 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
 - **Celebración al comprar freidora**: rebote, chispas, confeti, destello y letrero.
 - **Freidoras nivel 1 a 5** (`ModelosFreidora.luau`): paila de barro, paila de gas,
   freidora doble, industrial con banda y mega freidora dorada. El nivel 1 fríe solo
-  a mano; desde el 2 fríe sola. Botón Mejorar con aviso verde cuando alcanza.
+  a mano; desde el 2 fríe sola. Hoy se suben de nivel en el lugar con un botón
+  Mejorar; la regla nueva es comprar cada nivel aparte (pendiente de cambiar en el código).
 - **Caja registradora** (`Caja.legacy.luau`): los clientes pagan en la caja y el
   jugador cobra; un cajero (2.000) cobra solo.
 - **Clientes**: piden con globo, saltan al recibir, la mitad se queda a comer en

@@ -38,10 +38,40 @@ Pendientes conocidos:
   scripts del servidor, así que no tienen copia.
 - La función `corto` (números grandes) sigue copiada en varios scripts.
 
+## Cambio de diseño: máquinas separadas por nivel (18 dic 2026)
+
+Cada nivel de una máquina es un objeto distinto que se compra aparte y va al
+inventario; el jugador pone y quita las que quiera y **solo las puestas en el
+local producen**. Ya no se sube de nivel en el lugar, y no hay tope de
+cantidad comprada, solo el espacio del local. Impacto:
+
+- `Balance.luau`, `Freidoras.Maximo` (5): el tope de cantidad desaparece. Hay
+  que decidir el tope técnico para Android o el espacio por local.
+- `Freidoras.CostoMejora` (100, 700, 4.000, 35.000) deja de ser "pasar de N a
+  N+1" y pasa a ser el **precio de comprar** la freidora de cada nivel. Hoy
+  `Costos` (800, 5.000, 25.000, 120.000) es el precio de la 1ª, 2ª, 3ª... y
+  sube por cantidad: hay que unificar en una tabla de precio por nivel.
+- `Freidoras.legacy.luau`: se quita el botón Mejorar y `MejorarFreidora`, y la
+  compra debe dejar elegir el nivel; `NivelMax` y `SumaNiveles` se calculan con
+  las máquinas puestas. Clientes usa `SumaNiveles`.
+- Libro (`Libro.local.luau`): la pestaña de mejoras desaparece y cada nivel es
+  un producto de la tienda.
+- Guardado: hay que guardar el inventario (cada máquina con su nivel) y cuáles
+  están puestas y dónde. `Freidoras.legacy.luau`: la producción, `NivelMax`,
+  `SumaNiveles` y los clientes cuentan solo las máquinas puestas, no las del
+  inventario.
+- Simulador (`tools/simular_progreso.py`) y curva (`docs/progreso.md`): se
+  rehacen con la compra de cada nivel.
+- La hoja de balance (https://claude.ai/artifact/SiKiqvJqRCKkeWRn2JPyKW) tiene
+  pestañas de freidoras, locales y progreso que dicen "mejorar" y "tope";
+  hay que actualizarlas en cuanto se decidan los precios. Hasta entonces esos
+  números están en "Por decidir".
+
 ## Choques que encontró la hoja
 
-- Locales dice máximo **2 freidoras** en el local 1, pero el juego deja
-  comprar **5** (Freidoras.Maximo).
+- Locales decía máximo **2 freidoras** en el local 1 y el juego dejaba
+  comprar **5** (Freidoras.Maximo). Con la regla nueva ya no hay número fijo:
+  manda el espacio del local.
 - Locales cobra la mudanza al local 2 en **5K**, y la 2ª freidora cuesta
   **800** y la 5ª **120K**: hay que decidir cuántas freidoras caben antes de
   mudarse.

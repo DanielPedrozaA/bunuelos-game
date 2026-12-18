@@ -1,9 +1,14 @@
 # Mejoras por nivel y skins
 
-Última actualización: 17 de diciembre de 2026. Propuesta para revisar con Daniel.
+Última actualización: 18 de diciembre de 2026. Propuesta para revisar con Daniel.
 
-Cada pieza de la panadería sube de nivel como los edificios de Clash of Clans:
-pagas plata, esperas (o no) y la pieza cambia de forma de manera evidente.
+**Cada nivel es una máquina distinta que se compra aparte.** Una paila de
+nivel 1 no se mejora a nivel 2: el jugador compra la freidora de nivel 2 y
+va a su **inventario**, desde donde la pone en el local donde quiera. Puede
+poner y quitar máquinas cuando quiera, y **solo las que están puestas en el
+local producen**. Decidido el 18 de diciembre de 2026; reemplaza las mejoras
+en el lugar al estilo Clash of Clans. No hay tope de cuántas puedes comprar:
+el límite es el espacio del local para las que pones. Cada nivel sigue cambiando la forma de manera evidente.
 Las skins son aparte: cambian el material y el color, nunca el nivel.
 
 ## Reglas visuales
@@ -81,6 +86,7 @@ Los niveles 2 y 4 son intermedios entre las columnas.
 
 ## Por decidir
 
-- Costos y tiempos de mejora (¿espera como en Clash of Clans o inmediata?).
-- Si el tamaño del local limita el nivel máximo de cada pieza.
+- Precio de cada máquina por nivel y cómo sube al comprar varias del mismo nivel.
+- Si el local desbloquea qué niveles aparecen en la tienda (por ejemplo, nv 4 y 5 solo desde la panadería grande).
+- Si se pueden vender las máquinas del inventario (devolver parte de la plata) o solo guardarlas.
 - Cuántas skins por pieza en el lanzamiento.
