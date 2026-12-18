@@ -70,10 +70,33 @@ Valores actuales del prototipo, que son provisionales:
 | --- | --- |
 | Máximo de freidoras | 5 |
 | Producción por freidora | 1 buñuelo cada 5 segundos |
-| Costo | Gratis (todavía no hay plata) |
+| Costo | La primera es gratis (la da el tutorial); después 50, 250, 1.000 y 5.000 de plata |
+| Freír a mano | Tocar la freidora ("Freír") da 1 buñuelo; la primera vez da 6 |
 | Colocación | Botón en pantalla, vista previa, **R** gira 45°, clic coloca |
 
-Con la economía de plata, la freidora pasará a costar y habrá versiones mejores. También falta poder recoger o mover una freidora ya colocada.
+Falta que haya versiones mejores (los niveles de `docs/mejoras-y-skins.md`) y poder recoger o mover una freidora ya colocada.
+
+## Clientes
+
+Los clientes NPC caminan desde un extremo de la acera hasta el mostrador, compran entre 1 y 3 buñuelos a 10 de plata cada uno y se van. Llega uno cada 6 segundos, con máximo 2 a la vez por negocio. Más o menos 6 de cada 10 tienen el avatar de un amigo del jugador, con su nombre encima, para que el jugador piense "¡yo conozco a ese!"; los demás son vecinos con nombres como "Doña Rosa". Valores provisionales en `src/server/Negocio/Clientes.legacy.luau`.
+
+## Primer minuto
+
+El primer minuto decide si Roblox muestra el juego en Home (bounce rate de los primeros 3 minutos) y si el jugador vuelve al día siguiente. La regla: **en 10 segundos el jugador ya está friendo y en 30 ya vendió.** Lo implementa `src/server/Negocio/Inicio.legacy.luau` y se prueba con `docs/pruebas-primer-minuto.md`.
+
+| Tiempo | Qué pasa |
+| --- | --- |
+| 0-5 s | Aparece en su acera mirando una freidora gratis que brilla. Sin menú, intro ni pop-ups. |
+| 5-10 s | La toca y fríe: la primera tanda da 6 buñuelos que saltan de la paila. |
+| 10-30 s | Llega su primer cliente caminando y paga. |
+| 30-45 s | Aparece la meta: una barra con lo que falta para la segunda freidora. |
+| 45-60 s | Regalo: aceite turbo, todo frie el doble por 2 minutos. |
+| 1-2 min | Compra su segunda freidora y termina el tutorial. |
+
+- Una sola pista corta en el centro de abajo; el botón de la freidora aparece cuando ya hace falta.
+- La recompensa diaria, "únete al grupo" y cualquier oferta de Robux van **después** del tutorial, una sola a la vez.
+- El tutorial no explica lo que está lejos (raids, skins, renacer).
+- Cada paso se registra en Analytics → Funnels: entró, frió, primer cliente pagó, recibió el turbo, compró la segunda freidora.
 
 ## Decoración y ambiente
 
@@ -156,8 +179,8 @@ A 17 de diciembre de 2026 existen la tienda por jugador, el contador de buñuelo
 
 **Falta**
 
-- Guardado de datos (hoy la freidora no se conserva al salir).
-- Plata, clientes y ventas.
+- Guardado de datos (hoy la freidora no se conserva al salir). Cuando exista, el tutorial debe saltarse para quien ya lo completó.
+- Probar en Studio el primer minuto, los clientes y el costo de las freidoras (ver `docs/pruebas-primer-minuto.md`).
 - Más tipos de freidora, locales más grandes y decoración.
 - Recoger o mover piezas ya colocadas.
 - Defensas y raids.

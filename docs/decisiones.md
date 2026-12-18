@@ -55,3 +55,11 @@ Costos y ganancias en miles, millones y más, para que el jugador sienta que man
 ## 2026-12-17: las mejoras cambian la silueta y las skins solo el material
 
 Cada nivel de mejora debe notarse a simple vista, como en Clash of Clans, así que cambia la forma del objeto; la skin cambia solo materiales y colores, para que no se confunda con el nivel (ver `docs/mejoras-y-skins.md`).
+
+## 2026-12-18: el primer minuto va directo a freír y vender
+
+El jugador aparece mirando una freidora gratis, frie en los primeros 10 segundos y vende en los primeros 30; no hay intro, menú ni pop-ups al entrar. Motivo: Roblox mide el bounce de los primeros 3 minutos y con eso decide cuánto muestra el juego en Home (video "First Minute Maxxing" de Masty). Se revisa con `docs/pruebas-primer-minuto.md`.
+
+## 2026-12-18: algunos clientes NPC son amigos del jugador
+
+Usan el avatar y el nombre de amigos del jugador de Roblox, como en Lowball o Drive-Through Rush. Es barato de hacer y da un motivo emocional para quedarse.
