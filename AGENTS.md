@@ -6,10 +6,14 @@ Juego de Roblox: cada jugador tiene su propio negocio de buñuelos.
 
 - El código del juego es Luau. Los scripts de servidor van en `src/server`
   (`*.server.luau`, o `*.legacy.luau` para un Script con RunContext Legacy),
-  los de cliente en `src/client` (`*.client.luau`) y los módulos compartidos
+  los de cliente en `src/client` (`*.local.luau`, un LocalScript; no uses
+  `*.client.luau`) y los módulos compartidos
   en `src/shared`.
-- Roblox Studio sincroniza `src/server/Negocio` con Script Sync. Edita los
-  scripts ahí; un archivo fuera de esa carpeta no llega al juego.
+- Roblox Studio sincroniza con Script Sync `src/server/Negocio` (servidor) y
+  `src/client/Negocio` (cliente). Edita los scripts ahí; un archivo fuera de
+  esas carpetas no llega al juego.
+- Si Studio avisa de un conflicto de Script Sync, elige Keep Disk: manda lo
+  que está en el repo.
 - Los scripts de `tools/` son Python para Blender (necesitan `bpy`).
   No los ejecutes sin preguntar: sobrescriben `art/blender/*.blend` y
   `art/export/negocio.fbx`.
