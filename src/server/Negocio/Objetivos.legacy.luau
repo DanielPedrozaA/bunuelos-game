@@ -109,16 +109,30 @@ local MISIONES = {
 }
 
 local function corto(n)
-	n = math.floor(n)
-	for _, u in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e4, "K" } } do
-		if n >= u[1] then
+	-- números grandes estilo brainrot (docs/diseno.md): 9.999 · 12,3K · 123K · 4,56M · 7B · 1,2T · 3Qa · 9Qi
+	-- La K empieza en 10.000 pero divide entre 1.000. Se corta hacia abajo para no mostrar más de lo que hay.
+	-- Esta función está copiada en varios scripts: si la cambias, cámbiala en todos (busca "estilo brainrot").
+	n = math.floor(tonumber(n) or 0)
+	if n < 0 then return "-" .. corto(-n) end
+	for _, u in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K", 1e4 } } do
+		if n >= (u[3] or u[1]) then
 			local v = n / u[1]
-			local t = v >= 100 and string.format("%d", v) or v >= 10 and string.format("%.1f", v) or string.format("%.2f", v)
-			return (t:gsub("%.?0+$", ""):gsub("%.", ",")) .. u[2]
+			local s
+			if v >= 100 then
+				s = string.format("%.0f", math.floor(v))
+			elseif v >= 10 then
+				s = string.format("%.1f", math.floor(v * 10 + 1e-9) / 10)
+			else
+				s = string.format("%.2f", math.floor(v * 100 + 1e-9) / 100)
+			end
+			if s:find("%.") then
+				s = s:gsub("0+$", ""):gsub("%.$", "")
+			end
+			return (s:gsub("%.", ",")) .. u[2]
 		end
 	end
-	local t = tostring(n):reverse():gsub("(%d%d%d)", "%1."):reverse()
-	return (t:gsub("^%.", ""))
+	local s = string.format("%d", n):reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (s:gsub("^%.", ""))
 end
 
 local estado = {} -- jugador -> { premio, costo }

@@ -213,14 +213,45 @@ El juego necesita razones para volver y metas que no se agoten cuando el jugador
 - **Prestigio o "renacer"** más adelante, para tener metas después del local máximo.
 - **Venganza** tras un raid, como motivo extra para entrar.
 
+## Identidad, rarezas y eventos
+
+Ideas del 18 de diciembre de 2026. Cuándo entra cada una está en `docs/plan.md`.
+
+**Identidad**
+
+- Lo colombiano va de subtexto, no de cartel: referencias a la panadería de
+  barrio y a la Navidad (buñuelos y natilla), cumbia de fondo, mariposas
+  amarillas sutiles que revolotean por el mapa.
+- Paleta amarilla y roja de panadería, con logo propio (ver "Identidad
+  colombiana" en `docs/locales-y-progresion.md`).
+- Cada jugador le pone nombre a su panadería y sale en el letrero.
+
+**Rarezas**
+
+- Cada tanda puede sacar un buñuelo raro: común, dorado, arcoíris, épico,
+  legendario, mítico (por ejemplo, el buñuelo mariposa arcoíris).
+- La freidora de nivel 1 saca casi solo comunes; la de último nivel puede sacar
+  legendarios y míticos. Así mejorar también es mejorar la suerte.
+- Los raros saltan de la freidora y hay que ir a recogerlos. Dan mucha plata,
+  dan buffs (producción o raids) y se exhiben en el local.
+- Buñuelopedia: colección de todos los tipos, con premio por completarla.
+
+**Eventos**
+
+- **La chiva:** cada pocos minutos llega con bocina y cumbia y trae una ola de
+  clientes que pagan más. Es el momento de atender a mano, corto e intenso.
+- **Panadería abandonada (PvP):** evento épico donde aparece un buñuelo súper
+  raro. El primero que lo saca se lo queda y los demás pueden atacarlo para
+  quitárselo, con armas de panadería (rodillo, sartén, manga pastelera) que
+  tienen skins.
+- **Robar a otros:** atacar panaderías ajenas para robar buñuelos (y quizá
+  plata; choca con la regla de que la plata cobrada no se roba, falta decidir).
+
 ## Hoja de ruta
 
-La construcción va en cuatro fases, y los raids van al final porque dependen de las anteriores. El siguiente paso es la fase 1.
-
-1. **Base:** guardado de datos y que las freidoras se conserven al salir.
-2. **Economía:** plata, clientes NPC y costos de freidoras.
-3. **Expansión:** locales más grandes, decoración y ambiente.
-4. **Raids:** defensas del terreno, robo y sabotaje, escudos y balance.
+El plan por fases, con el MVP para probar con niños, está en `docs/plan.md`:
+fase 0 arreglar y probar lo que hay, fase 1 MVP, fase 2 vida y eventos, fase 3
+con otros jugadores, fase 4 lo épico (PvP, skins, Robux, fábrica).
 
 ## Estado actual
 

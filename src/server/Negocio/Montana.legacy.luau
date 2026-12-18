@@ -15,19 +15,31 @@ local MASAS = {
 local DORADO = Color3.fromHex("FFD36B")
 local CONTORNO = Color3.fromHex("1E1512")
 
--- 1234567 -> "1,23M"; 12345 -> "12,3K"; 999 -> "999"
-local UNIDADES = { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
 local function corto(n)
-	n = math.floor(n)
-	for _, u in UNIDADES do
-		if n >= u[1] then
+	-- números grandes estilo brainrot (docs/diseno.md): 9.999 · 12,3K · 123K · 4,56M · 7B · 1,2T · 3Qa · 9Qi
+	-- La K empieza en 10.000 pero divide entre 1.000. Se corta hacia abajo para no mostrar más de lo que hay.
+	-- Esta función está copiada en varios scripts: si la cambias, cámbiala en todos (busca "estilo brainrot").
+	n = math.floor(tonumber(n) or 0)
+	if n < 0 then return "-" .. corto(-n) end
+	for _, u in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K", 1e4 } } do
+		if n >= (u[3] or u[1]) then
 			local v = n / u[1]
-			local s = v >= 100 and string.format("%d", v) or v >= 10 and string.format("%.1f", v) or string.format("%.2f", v)
-			s = s:gsub("%.?0+$", ""):gsub("%.", ",")
-			return s .. u[2]
+			local s
+			if v >= 100 then
+				s = string.format("%.0f", math.floor(v))
+			elseif v >= 10 then
+				s = string.format("%.1f", math.floor(v * 10 + 1e-9) / 10)
+			else
+				s = string.format("%.2f", math.floor(v * 100 + 1e-9) / 100)
+			end
+			if s:find("%.") then
+				s = s:gsub("0+$", ""):gsub("%.$", "")
+			end
+			return (s:gsub("%.", ",")) .. u[2]
 		end
 	end
-	return tostring(n)
+	local s = string.format("%d", n):reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (s:gsub("^%.", ""))
 end
 
 local function letrero(adornee, alto, ancho, altoPx)
