@@ -14,6 +14,9 @@
 - [ ] Guardar el progreso del jugador (DataStore).
 - [ ] Importar freidora_nN.fbx y vitrina_nN.fbx en Studio y conectar los niveles con la plata.
 
+- [ ] Elegir y hacer el primer buñuelo (común) y el segundo (raro con brillo) siguiendo `docs/desarrollo-bunuelos.md`.
+- [ ] Medir en un Android el costo de un buñuelo común y de uno raro, y fijar los presupuestos de triángulos.
+
 ## Hechas
 
 - [x] Estructura inicial del repo.
