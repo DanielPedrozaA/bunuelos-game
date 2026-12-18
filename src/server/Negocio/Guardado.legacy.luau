@@ -89,6 +89,8 @@ local function foto(jugador)
 		cajero = jugador:GetAttribute("Cajero") == true,
 		banda = 0,
 		etapa = jugador:GetAttribute("Etapa") or 1,
+		mision = jugador:GetAttribute("Mision") or 1,
+		perfectos = jugador:GetAttribute("Perfectos") or 0,
 		boveda = jugador:GetAttribute("Boveda") or 0,
 		freidoras = {},
 	}

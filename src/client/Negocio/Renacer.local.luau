@@ -59,7 +59,7 @@ local function boton(padre, texto, color, tam, pos)
 end
 
 -- botón principal, arriba al centro (no tapa el botón de freidora de abajo)
-local abrir = boton(gui, "¡RENACER!", DORADO, UDim2.fromOffset(200, 56), UDim2.new(0.5, 0, 0, 48))
+local abrir = boton(gui, "¡RENACER!", DORADO, UDim2.fromOffset(200, 56), UDim2.new(0.5, 0, 0, 110)) -- debajo del objetivo
 abrir.Visible = false
 local escala = Instance.new("UIScale")
 escala.Parent = abrir

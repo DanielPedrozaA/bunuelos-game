@@ -207,6 +207,7 @@ local function armarBoveda(dueno, negocio)
 		local mult = dueno:GetAttribute("MultEtapa") or 1
 		boton.ObjectText = `Bóveda: protege {math.floor((PROTEGE[n] or 0) * 100)}%`
 		boton.Enabled = costo ~= nil and (dueno:GetAttribute("PasoInicio") or 1) == 0
+		dueno:SetAttribute("CostoBoveda", costo and costo * mult) -- Objetivos
 		if costo then
 			boton.ActionText = `Mejorar ({math.floor(PROTEGE[n + 1] * 100)}%): {corto(costo * mult)}`
 		end

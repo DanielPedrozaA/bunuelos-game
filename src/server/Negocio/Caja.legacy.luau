@@ -7,7 +7,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local COSTO_CAJERO = 2000
+local COSTO_CAJERO = 3000 -- ver docs/progreso.md
 local DORADO = Color3.fromHex("FFD36B")
 local CONTORNO = Color3.fromHex("1E1512")
 
@@ -129,6 +129,7 @@ local function refrescar(jugador)
 	if not c then return end
 	local auto = jugador:GetAttribute("Cajero") == true
 	c.cajero.Enabled = not auto and (jugador:GetAttribute("PasoInicio") or 0) == 0
+	jugador:SetAttribute("CostoCajero", not auto and COSTO_CAJERO or nil) -- Objetivos
 end
 
 -- monedas que saltan de la caja y "+120" grande
