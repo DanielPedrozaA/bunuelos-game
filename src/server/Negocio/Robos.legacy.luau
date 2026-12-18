@@ -15,15 +15,17 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local TOPE = 0.15
-local ESCUDO = 5 * 60
-local ESPERA_LADRON = 60
-local NOVATO = 1000
-local DEFENSA = 14 -- studs del dueño a su vitrina para atrapar al ladrón
-local MULTA = 0.05 -- de la plata del ladrón, al dueño, si lo atrapan
-local PROTEGE = { [0] = 0, 0.5, 0.75, 0.9 }
-local COSTO_BOVEDA = { 2000, 25000, 300000 }
-local PRECIO = 10
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local RB = Balance.Robos
+local TOPE = RB.Tope
+local ESCUDO = RB.Escudo
+local ESPERA_LADRON = RB.EsperaLadron
+local NOVATO = RB.Novato
+local DEFENSA = RB.Defensa -- studs del dueño a su vitrina para atrapar al ladrón
+local MULTA = RB.Multa -- de la plata del ladrón, al dueño, si lo atrapan
+local PROTEGE = RB.Protege
+local COSTO_BOVEDA = RB.CostosBoveda
+local PRECIO = Balance.Economia.PrecioBunuelo
 
 local aviso = Instance.new("RemoteEvent")
 aviso.Name = "Aviso"

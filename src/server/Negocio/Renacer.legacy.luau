@@ -8,8 +8,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local Debris = game:GetService("Debris")
 
 local ETAPAS = { "El puesto", "Panadería", "Fábrica", "Mega fábrica", "Ciudad buñuelo", "El espacio" }
-local BASE = 1e6     -- plata para salir de la etapa 1
-local SALTO = 1000   -- cada etapa multiplica la producción y el precio para renacer
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local BASE = Balance.Renacer.Base -- plata para salir de la etapa 1
+local SALTO = Balance.Renacer.Salto  -- cada etapa multiplica la producción y el precio para renacer
 
 local pedir = Instance.new("RemoteEvent")
 pedir.Name = "Renacer"

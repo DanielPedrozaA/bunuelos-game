@@ -7,9 +7,10 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local COSTOS = { 10000, 80000, 400000 } -- ver docs/progreso.md
-local MULT = { 1.5, 2, 3 }
-local NOMBRES = { "Banda transportadora", "Banda doble", "Banda turbo dorada" }
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local COSTOS = Balance.Banda.Costos -- ver docs/progreso.md
+local MULT = Balance.Banda.Mult
+local NOMBRES = Balance.Banda.Nombres
 -- dentro del local: colgada del techo sobre los hornos de la cocina, de izquierda
 -- a derecha (relativo a Piso__base), y termina sobre la primera freidora
 local LUGAR = Vector3.new(-9, 0, 14.6)

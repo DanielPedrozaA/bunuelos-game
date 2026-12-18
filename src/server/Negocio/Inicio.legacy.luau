@@ -11,8 +11,9 @@ local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
-local TURBO_SEGUNDOS = 120
-local ESPERA_REGALO = 8 -- segundos después de la primera venta
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local TURBO_SEGUNDOS = Balance.Inicio.TurboSegundos
+local ESPERA_REGALO = Balance.Inicio.EsperaRegalo -- segundos después de la primera venta
 
 -- PasoInicio (atributo del jugador, lo lee el cliente):
 local FREIR, CLIENTE, META, LISTO = 1, 2, 3, 0

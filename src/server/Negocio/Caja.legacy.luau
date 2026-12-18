@@ -7,7 +7,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
-local COSTO_CAJERO = 3000 -- ver docs/progreso.md
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local COSTO_CAJERO = Balance.Caja.CostoCajero -- ver docs/progreso.md
 local DORADO = Color3.fromHex("FFD36B")
 local CONTORNO = Color3.fromHex("1E1512")
 

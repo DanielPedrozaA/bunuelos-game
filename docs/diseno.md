@@ -14,6 +14,30 @@ El juego tiene tres pilares:
 
 El estilo visual es Roblox low poly, no visual ia, simple y colorido, con identidad colombiana.
 
+### Guía de estilo: "Juguete de panadería"
+
+Así se llama el estilo de las piezas que se hacen en Blender, para que Iguana,
+Daniel y los agentes hablen de lo mismo. Es *low poly de juguete*: se ve como
+una pieza de plástico o plastilina de una juguetería, no como una foto.
+
+- **Formas gordas y redondeadas.** Siluetas simples y grandes, bordes con bisel
+  suave, sin esquinas filosas. Una pieza se reconoce en silueta, de lejos y en
+  una pantalla chica.
+- **Pocos triángulos.** 300 a 1.500 por pieza y nivel. Los detalles chicos van
+  pintados en el color, no modelados.
+- **Colores planos y saturados**, sin texturas realistas. Amarillo y rojo de
+  panadería como base; café tostado para la masa; acentos de crema y azul
+  cielo. Cada pieza usa 3 a 5 colores.
+- **Contorno oscuro en los íconos** (café casi negro) para que se lean en el
+  libro de la tienda.
+- **Materiales que suben con el nivel:** barro y madera, aluminio, acero,
+  acero con color y luces, oro (ver `docs/mejoras-y-skins.md`).
+- **Todo con vida:** burbujas, vapor, llamas y rebotes. Van como partículas y
+  animaciones con Tween, no como piezas pesadas ni física.
+- **Lo colombiano es subtexto:** mariposas amarillas, ruanas, sombrero
+  vueltiao, cumbia. Un guiño, no un cartel.
+- **No es** realista, ni "visual IA", ni minimalista oscuro, ni voxel.
+
 ## Loop principal
 
 El jugador produce buñuelos, los vende por plata y reinvierte esa plata en producir y vender más.
