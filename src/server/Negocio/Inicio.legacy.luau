@@ -74,10 +74,11 @@ local function empezar(jugador)
 	brillo.FillColor = Color3.fromHex("FFD36B")
 	brillo.FillTransparency = 0.6
 	brillo.OutlineColor = Color3.new(1, 1, 1)
+	brillo.DepthMode = Enum.HighlightDepthMode.Occluded -- que no tape al personaje ni se vea a través de todo
 	brillo.Parent = freidora
 	task.spawn(function()
 		while brillo.Parent do
-			for _, t in { 0.35, 0.75 } do
+			for _, t in { 0.55, 0.85 } do
 				brillo.FillTransparency = t
 				task.wait(0.6)
 			end

@@ -10,8 +10,11 @@ local Debris = game:GetService("Debris")
 local COSTOS = { 5000, 60000, 750000 }
 local MULT = { 1.5, 2, 3 }
 local NOMBRES = { "Banda transportadora", "Banda doble", "Banda turbo dorada" }
-local LUGAR = Vector3.new(16, 0, -30) -- desde la acera; termina en la montaña (Montana: 28, 0, -30)
+-- dentro del local: colgada del techo sobre los hornos de la cocina, de izquierda
+-- a derecha (relativo a Piso__base), y termina sobre la primera freidora
+local LUGAR = Vector3.new(-9, 0, 14.6)
 local LARGO = 14
+local ALTO = 7.6 -- sobre el piso: por encima de hornos y cabezas
 local PASO_LIBRE = 0 -- PasoInicio cuando el tutorial ya terminó
 
 local COLOR_BANDA = { Color3.fromHex("2B2B2B"), Color3.fromHex("1F3B73"), Color3.fromHex("3B2414") }
@@ -76,12 +79,9 @@ local function letrero(adornee, texto, color, alto, ancho, altoPx)
 end
 
 local function baseDe(negocio)
-	local acera = negocio:FindFirstChild("Anden__acera", true)
-	local lote = negocio:FindFirstChild("Parqueadero")
-	if not acera or not lote then return nil end
-	local giro = lote:GetPivot().Rotation
-	local base = CFrame.new(acera.Position + giro:VectorToWorldSpace(LUGAR)) * giro
-	return base - Vector3.new(0, acera.Size.Y / 2, 0)
+	local piso = negocio:WaitForChild("Negocio", 10) and negocio:FindFirstChild("Piso__base", true)
+	if not piso then return nil end
+	return piso.CFrame * CFrame.new(LUGAR.X, piso.Size.Y / 2, LUGAR.Z)
 end
 
 -- arma la banda del nivel dado (0 = solo el cartel para comprarla)
@@ -90,14 +90,14 @@ local function armar(modelo, base, nivel)
 	modelo:SetAttribute("Nivel", nivel)
 	modelo:SetAttribute("Largo", LARGO)
 	local carriles = nivel >= 2 and 2 or 1
-	local alto = 2.6
+	local alto = ALTO
 	if nivel == 0 then
 		-- silueta transparente: "aquí va algo"
 		pieza(modelo, "Silueta", Vector3.new(LARGO, 0.4, 2.4), base * CFrame.new(0, alto, 0), Color3.fromHex("7CFF6B"),
 			{ transparencia = 0.6, material = Enum.Material.ForceField, consulta = true })
 	else
 		for c = 1, carriles do
-			local z = carriles == 1 and 0 or (c == 1 and -1.4 or 1.4)
+			local z = carriles == 1 and 0 or (c == 1 and 0 or -2.6)
 			local banda = pieza(modelo, "Cinta", Vector3.new(LARGO, 0.3, 2.2), base * CFrame.new(0, alto, z), COLOR_BANDA[nivel],
 				{ material = Enum.Material.Fabric, consulta = true })
 			banda:SetAttribute("Carril", c)
@@ -110,13 +110,14 @@ local function armar(modelo, base, nivel)
 					Color3.fromHex("BFC5CC"), { forma = Enum.PartType.Cylinder, material = Enum.Material.Metal })
 			end
 			for x = -LARGO / 2 + 1, LARGO / 2 - 1, LARGO / 3 do
-				pieza(modelo, "Pata", Vector3.new(0.3, alto, 0.3), base * CFrame.new(x, alto / 2, z), Color3.fromHex("2B2B2B"))
+				-- cuelga del techo
+				pieza(modelo, "Colgante", Vector3.new(0.2, 3.5, 0.2), base * CFrame.new(x, alto + 1.9, z), Color3.fromHex("2B2B2B"))
 			end
 		end
 		-- motor con baliza al inicio
-		local motor = pieza(modelo, "Motor", Vector3.new(1.6, 1.8, 2.4 * carriles), base * CFrame.new(-LARGO / 2 - 1.2, 1.6, 0),
-			COLOR_BORDE[nivel], { choca = true, consulta = true })
-		local baliza = pieza(modelo, "Baliza", Vector3.new(0.6, 0.6, 0.6), base * CFrame.new(-LARGO / 2 - 1.2, 2.8, 0),
+		local motor = pieza(modelo, "Motor", Vector3.new(1.6, 1.8, 2.4 * carriles), base * CFrame.new(-LARGO / 2 - 1.2, alto, 0),
+			COLOR_BORDE[nivel])
+		local baliza = pieza(modelo, "Baliza", Vector3.new(0.6, 0.6, 0.6), base * CFrame.new(-LARGO / 2 - 1.2, alto + 1.2, 0),
 			Color3.fromHex("7CFF6B"), { forma = Enum.PartType.Ball, material = Enum.Material.Neon })
 		local luz = Instance.new("PointLight")
 		luz.Color = Color3.fromHex("7CFF6B")
@@ -126,9 +127,10 @@ local function armar(modelo, base, nivel)
 		local _, l = letrero(motor, veces(MULT[nivel]), Color3.fromHex("7CFF6B"), 2.6, 90, 40)
 		l.Name = "Multiplicador"
 	end
-	-- cartel con el botón (compra o mejora)
-	local cartel = pieza(modelo, "Cartel", Vector3.new(0.4, 3.4, 0.4), base * CFrame.new(-LARGO / 2 - 1.2, 1.7, 2.8 + (carriles - 1) * 1.4),
-		Color3.fromHex("BFC5CC"), { material = Enum.Material.Metal, consulta = true })
+	-- punto del botón (compra o mejora): invisible, al frente de la banda, del lado del pasillo
+	local cartel = pieza(modelo, "Cartel", Vector3.new(0.4, 0.4, 0.4), base * CFrame.new(0, alto - 1, -1.6 - (carriles - 1) * 1.4),
+		Color3.fromHex("BFC5CC"))
+	cartel.Transparency = 1
 	modelo.PrimaryPart = cartel
 	return cartel
 end

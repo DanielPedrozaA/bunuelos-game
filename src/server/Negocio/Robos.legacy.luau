@@ -164,20 +164,10 @@ end
 
 -- bóveda: caja fuerte al lado de la caja registradora; cada nivel protege más
 local function armarBoveda(dueno, negocio)
-	local mostrador = negocio:FindFirstChild("Madera__mostrador", true)
-	if not mostrador then return end
-	-- en la punta del mostrador más lejos de la puerta (la caja está en la otra punta)
-	local s = mostrador.Size
-	local largoX = s.X >= s.Z
-	local eje = largoX and mostrador.CFrame.RightVector or mostrador.CFrame.LookVector
-	local puerta = negocio:FindFirstChild("Piedra__escfre0", true) or negocio:FindFirstChild("Anden__acera", true)
-	local fuera = math.max(s.X, s.Z) / 2 + 2
-	local a, b = mostrador.Position + eje * fuera, mostrador.Position - eje * fuera
-	local punto = a
-	if puerta and (a - puerta.Position).Magnitude < (b - puerta.Position).Magnitude then punto = b end
-	local suelo = mostrador.Position.Y - s.Y / 2
-	local base = CFrame.lookAt(Vector3.new(punto.X, suelo, punto.Z), Vector3.new(mostrador.Position.X, suelo, mostrador.Position.Z))
-		* CFrame.Angles(0, math.rad(90), 0)
+	-- en la cocina, al fondo a la izquierda junto al estante (no estorba el pasillo)
+	local piso = negocio:FindFirstChild("Piso__base", true)
+	if not piso then return end
+	local base = piso.CFrame * CFrame.new(-19.8, piso.Size.Y / 2, 12) * CFrame.Angles(0, math.rad(-90), 0)
 	local modelo = Instance.new("Model")
 	modelo.Name = "Boveda"
 	local function pieza(nombre, tam, c, color, material)

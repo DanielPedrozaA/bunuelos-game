@@ -213,11 +213,12 @@ local function crearNegocio(jugador)
 		end)
 	end
 	local acera = buscar(m, "Anden__acera")
-	local function alFrente(personaje) -- aparecer en el anden de su negocio
+	local function alFrente(personaje) -- aparecer dentro del local, detrás del mostrador, mirando la cocina
 		personaje:WaitForChild("HumanoidRootPart")
 		task.wait(0.2)
-		local pos = acera.Position + Vector3.new(0, 5, 0)
-		personaje:PivotTo(CFrame.lookAt(pos, Vector3.new(piso.Position.X, pos.Y, piso.Position.Z)))
+		-- en el pasillo entre la vitrina y las freidoras, mirando a lo largo de la cocina
+		local donde = piso.CFrame * CFrame.new(-10, piso.Size.Y / 2 + 3, 8.4)
+		personaje:PivotTo(CFrame.lookAt(donde.Position, (donde * CFrame.new(5, 0, 0)).Position))
 	end
 	jugador.CharacterAdded:Connect(alFrente)
 	if jugador.Character then task.spawn(alFrente, jugador.Character) end
