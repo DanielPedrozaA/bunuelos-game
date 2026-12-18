@@ -2,16 +2,17 @@
 
 Cómo se espera que se haga cada buñuelo del catálogo (50 diseños en 7 rarezas)
 y en qué orden. Los números de esta página son **provisionales**: solo la
-cantidad de diseños por rareza está decidida. Probabilidades y valores de
-venta son de ejemplo y se afinan con `docs/balance.md` cuando haya pruebas.
+cantidad de diseños por rareza está decidida. **Las probabilidades y los
+valores de venta todavía no son los definitivos**: están de ejemplo para tener
+una tabla que sume 100 % y se afinan con `docs/balance.md` cuando haya pruebas.
 
 Contexto: `docs/diseno.md` (sección "Rarezas") y `docs/plan.md` (cuándo entra
 cada cosa). Reglas de rendimiento y seguridad: `../AGENTS.md`.
 
 ## Estado
 
-- El primer diseño, el **buñuelo dragón legendario**, **no fue aprobado** por
-  la gente. No entra al catálogo. Se conserva como referencia técnica (ver
+- El primer diseño, el **buñuelo dragón**, era de rareza **Legendario** y **no
+  fue aprobado** por la gente. No entra al catálogo. Se conserva como referencia técnica (ver
   "Lo aprendido con el dragón").
 - Hace falta otro diseño. Su objetivo principal es **aprender y dejar
   documentado el proceso**, no ser el más vistoso. Por eso el primero debe ser
@@ -20,7 +21,7 @@ cada cosa). Reglas de rendimiento y seguridad: `../AGENTS.md`.
 
 ## Catálogo provisional
 
-| Rareza | Diseños | Probabilidad (de ejemplo) | Por diseño | Venta (de ejemplo) |
+| Rareza | Diseños | Probabilidad (NO definitiva) | Por diseño | Venta (NO definitiva) |
 | --- | --- | --- | --- | --- |
 | Común | 12 | 44,5 % | 3,71 % | $10 |
 | Poco común | 10 | 28 % | 2,80 % | $14 |
@@ -43,9 +44,10 @@ cada cosa). Reglas de rendimiento y seguridad: `../AGENTS.md`.
 
 ## Presupuesto por rareza (propuesta, sin medir)
 
-El jugador promedio es un niño en un Android barato. El dragón tenía 12.898
-triángulos, 49 huesos y se animaba cada cuadro: eso no se puede repetir 50
-veces. Roblox acepta hasta 20.000 triángulos por malla, pero nuestro tope debe
+El jugador promedio es un niño en un Android barato. El dragón, que era un
+Legendario, tenía 12.898 triángulos, 49 huesos y se animaba cada cuadro: eso
+no se puede repetir en los 50 diseños, y además **quedó por encima** del
+presupuesto de Legendario de la tabla de abajo. Roblox acepta hasta 20.000 triángulos por malla, pero nuestro tope debe
 salir de pruebas en el teléfono (`docs/pruebas-android.md`).
 
 | Rareza | Triángulos | Acabado | Animación |
@@ -53,10 +55,12 @@ salir de pruebas en el teléfono (`docs/pruebas-android.md`).
 | Común, poco común | 300 a 800 | Color por grupo, sin texturas | Ninguna o un Tween |
 | Raro, épico | 1.000 a 2.500 | Color por grupo y un material brillante | Brillo con `EmissiveStrength` o un `Emit` |
 | Legendario, mítico | 3.000 a 6.000 | Puede usar `SurfaceAppearance` si la prueba lo aguanta | Brillo y pocos huesos |
-| OG | Hasta unos 12.000 | Como el dragón | Como el dragón |
+| OG | Hasta unos 12.000 | `SurfaceAppearance` y brillo | Brillo y huesos |
 
 Esas cifras son una hipótesis. Se confirman o se cambian con la prueba de
-"Orden de trabajo", paso 4.
+"Orden de trabajo", paso 4. Si un Legendario como el dragón (12.898
+triángulos) aguanta en el Android de prueba, el presupuesto de Legendario sube;
+si no, un Legendario con ese nivel de detalle hay que recortarlo.
 
 Reglas que valen para todos (de `../AGENTS.md`): piezas chicas sin sombra,
 `CanQuery` y `CanTouch` apagados, luces sin sombras, nada con física cerca del
