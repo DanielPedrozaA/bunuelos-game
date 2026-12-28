@@ -6,7 +6,7 @@
 - [ ] Subir los modelos de freidora y vitrina (niveles 1 a 5) a Roblox y usarlos en el juego.
 - [ ] Probar el primer minuto en Studio y en un celular con `docs/pruebas-primer-minuto.md`.
 - [ ] Saltar el tutorial para quien ya lo completó (cuando exista el DataStore).
-- [x] Cada nivel de freidora se compra aparte, con bodega; solo producen las puestas (`docs/balance.md`).
+- [x] Cada nivel de freidora se compra aparte, con bodega, y se pone donde el jugador quiera; solo producen las puestas (`docs/balance.md`).
 - [ ] Las dos mejoras de una máquina: producir más y producir más rápido (precios por decidir).
 - [x] Subir los dibujos del libro (`art/libro`) y los íconos de freidoras 1 a 3, y poner sus ids en `IMAGENES`.
 - [ ] Dibujar y subir los íconos de las freidoras 4 y 5 (mientras tanto el libro usa su modelo 3D).

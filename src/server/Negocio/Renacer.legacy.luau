@@ -103,7 +103,6 @@ pedir.OnServerEvent:Connect(function(jugador)
 	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
 	local carpeta = negocio and negocio:FindFirstChild("Freidoras")
 	if carpeta then carpeta:ClearAllChildren() end
-	jugador:SetAttribute("FreidorasGuardadas", nil) -- la bodega también empieza vacía
 	ServerStorage:WaitForChild("FreidoraInicial"):Invoke(jugador)
 	renacio:Fire(jugador)
 	celebrar(jugador, etapa)

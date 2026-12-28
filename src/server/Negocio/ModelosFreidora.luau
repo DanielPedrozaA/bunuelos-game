@@ -40,7 +40,7 @@ local function nuevoModelo()
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Anchored = true
 		p.CanCollide = opciones.choca == true
-		p.CastShadow = tam.Magnitude > 3 -- solo lo grande hace sombra (liviano en celular)
+		p.CastShadow = false -- son piezas chicas y hay muchas: sin sombra (celular barato)
 		if not opciones.choca and not opciones.consulta then
 			p.CanQuery = false
 			p.CanTouch = false

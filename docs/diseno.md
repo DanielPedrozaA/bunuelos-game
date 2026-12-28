@@ -213,9 +213,9 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
   confeti, letrero "¡1K BUÑUELOS FRITOS!" y premio en plata igual a la meta.
 - **Celebración al comprar freidora**: rebote, chispas, confeti, destello y letrero.
 - **Freidoras nivel 1 a 5** (`ModelosFreidora.luau`): paila de barro, paila de gas,
-  freidora doble, industrial con banda y mega freidora dorada. El nivel 1 fríe solo
-  a mano; desde el 2 fríe sola. Cada nivel se compra aparte en el libro
-  y lo que no cabe en la cocina va a la bodega.
+  freidora doble, industrial con banda y mega freidora dorada. Todas fríen
+  solas. Cada nivel se compra aparte en el libro y el jugador la pone donde quiera
+  (hasta 5 puestas); las demás quedan en la bodega.
 - **Caja registradora** (`Caja.legacy.luau`): los clientes pagan en la caja y el
   jugador cobra; un cajero (2.000) cobra solo.
 - **Clientes**: piden con globo, saltan al recibir, la mitad se queda a comer en

@@ -4,7 +4,8 @@
 -- pedazo de la página de verdad y la sombra cambia con la curva. Siempre es una sola hoja. También se puede arrastrar la esquina de la hoja.
 -- Se abre con el botón de la izquierda, con B o con Select (control).
 -- Cada freidora es una máquina distinta que se compra; ninguna se mejora. Aquí se compran (Tienda) y
--- se ponen o se guardan (Cocina): el libro pide por RemoteEvent y el servidor valida y cobra.
+-- se ponen o se guardan (Cocina): el libro pide por RemoteEvent y el servidor valida y cobra. Para
+-- poner una, el libro se cierra y Colocacion.local.luau saca el fantasma: el jugador escoge el lugar.
 -- Solo lee atributos del jugador: nunca suma plata ni compra por su cuenta.
 -- Los dibujos salen de art/libro (Muebles y Estilos están escondidas hasta que tengan contenido).
 local Debris = game:GetService("Debris")
@@ -20,9 +21,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local jugador = Players.LocalPlayer
 local catalogo = ReplicatedStorage:WaitForChild("CatalogoFreidoras")
 local comprarRemoto = ReplicatedStorage:WaitForChild("ComprarFreidora")
-local ponerRemoto = ReplicatedStorage:WaitForChild("PonerFreidora")
 local guardarRemoto = ReplicatedStorage:WaitForChild("GuardarFreidora")
 local MAXIMO = catalogo:GetAttribute("Maximo") or 5
+local comprada = 0 -- nivel que se acaba de pedir en la Tienda
+local ponerEnLocal -- se define con abrir y cerrar
+local cocinaLlena -- se define con los datos
 local SEGUNDOS = catalogo:GetAttribute("Segundos") or 5
 
 local TINTA = Color3.fromHex("3A2210")
@@ -840,7 +843,6 @@ local function datosNivel(nivel)
 	return {
 		nombre = m and m:GetAttribute("Nombre") or "Freidora",
 		produccion = m and m:GetAttribute("Produccion") or 0,
-		porToque = m and m:GetAttribute("PorToque") or 0,
 		precio = m and m:GetAttribute("Precio") or math.huge,
 	}
 end
@@ -867,9 +869,14 @@ local function nivelesPorPuesto()
 	return lista("NivelesFreidoras", MAXIMO)
 end
 
+-- ya no cabe otra puesta: primero hay que guardar una
+cocinaLlena = function()
+	return num("Freidoras") >= MAXIMO
+end
+
 -- cuántas máquinas guardadas hay de cada nivel
 local function bodega()
-	return lista("FreidorasGuardadas", NIVELES)
+	return lista("InvFreidoras", NIVELES)
 end
 
 -- cuántas tiene de cada nivel (puestas y guardadas) y cuál es la mejor
@@ -884,7 +891,7 @@ local function misMaquinas()
 	return t, mejor
 end
 
--- buñuelos por segundo entre todas las freidoras (de nivel 2 en adelante fríen solas)
+-- buñuelos por segundo entre todas las freidoras puestas
 local function ritmo()
 	local total = 0
 	for _, nivel in nivelesPorPuesto() do
@@ -1031,21 +1038,13 @@ Render.tienda = function(side, c)
 		header(c, d.nombre)
 		local show = tarjetaFondo(c, 0.06, 0.125, 0.88, 0.52)
 		slot(show, 0.08, 0.02, 0.84, 0.96, "fritadora", { lvl = nivel })
-		if d.produccion > 0 then
-			chip(c, 0, 0.655, 0.49, 0.095, "¡Fríe sola!")
-			chip(c, 0.51, 0.655, 0.49, 0.095, `+{d.produccion} cada {SEGUNDOS} s`)
-		else
-			chip(c, 0, 0.655, 0.49, 0.095, "Fríes a mano")
-			chip(c, 0.51, 0.655, 0.49, 0.095, `+{d.porToque} por toque`)
-		end
-		-- a dónde va a parar: puesto libre, el de la más viejita o la bodega
-		local peor = math.huge
-		for _, n in nivelesPorPuesto() do peor = math.min(peor, n) end
-		local destino = peor == 0 and "Va directo a tu cocina"
-			or peor < nivel and "La más viejita pasa a la bodega"
-			or "Cocina llena: va a la bodega"
+		chip(c, 0, 0.655, 0.49, 0.095, "¡Fríe sola!")
+		-- cada 5 segundos da números enteros, más fáciles que "0,4 por segundo"
+		chip(c, 0.51, 0.655, 0.49, 0.095, `+{fmtRate(d.produccion / SEGUNDOS * 5)} cada 5 s`)
+		local destino = cocinaLlena() and "Cocina llena: va a la bodega" or "Tú escoges dónde ponerla"
 		txt(c, 0.02, 0.76, 0.96, 0.065, destino, { a = "Center", max = 20 })
 		botonCompra(c, 0.835, 0.155, "Comprar", d.precio, function()
+			comprada = nivel
 			comprarRemoto:FireServer(nivel)
 		end)
 	end
@@ -1054,11 +1053,11 @@ end
 -- la cocina: qué máquinas están puestas (izquierda) y cuáles guardadas (derecha)
 Render.cocina = function(side, c)
 	local puestos = nivelesPorPuesto()
-	local cuantas, peor = 0, math.huge
+	local cuantas = 0
 	for _, nivel in puestos do
 		if nivel > 0 then cuantas += 1 end
-		peor = math.min(peor, nivel)
 	end
+	local llena = cocinaLlena()
 	if side == "l" then
 		header(c, "Mi cocina")
 		for i, nivel in puestos do
@@ -1090,8 +1089,8 @@ Render.cocina = function(side, c)
 				slot(f, 0.01, -0.08, 0.2, 1.16, "fritadora", { lvl = nivel })
 				txt(f, 0.21, 0.1, 0.4, 0.44, datosNivel(nivel).nombre, { max = 20 })
 				txt(f, 0.21, 0.54, 0.4, 0.34, `x{n}`, { max = 20 })
-				if peor < nivel then
-					button(f, 0.63, 0.12, 0.34, 0.78, "Poner", "mostaza", function() ponerRemoto:FireServer(nivel) end)
+				if not llena then
+					button(f, 0.63, 0.12, 0.34, 0.78, "Poner", "mostaza", function() ponerEnLocal(nivel) end)
 				else
 					txt(f, 0.63, 0.2, 0.34, 0.6, "Cocina llena", { a = "Center", max = 17 })
 				end
@@ -1162,7 +1161,7 @@ Render.cuentas = function(side, c)
 		filas = {
 			{ "Plata", function() return fmt(num("Plata")) end },
 			{ "Buñuelos hechos", function() return fmt(num("Producidos")) end },
-			{ "Tandas perfectas", function() return fmt(num("Perfectos")) end },
+			{ "Clientes atendidos", function() return fmt(num("Ventas")) end },
 		}
 	else
 		header(c, "Mi negocio")
@@ -1633,7 +1632,7 @@ jugador:GetAttributeChangedSignal("Plata"):Connect(function()
 end)
 
 local function mostrarContador(si)
-	for _, nombre in { "Contadores", "Objetivos" } do
+	for _, nombre in { "Contadores", "Objetivos", "Colocacion" } do
 		local afuera = gui.Parent and gui.Parent:FindFirstChild(nombre)
 		if afuera and afuera:IsA("ScreenGui") then afuera.Enabled = si end
 	end
@@ -1653,6 +1652,8 @@ nuevo("InputBinding", { KeyCode = Enum.KeyCode.ButtonB }, accionCerrar)
 
 local function abrirLibro()
 	if abierto or not disponible() then return end
+	local colocacion = gui.Parent and gui.Parent:FindFirstChild("Colocacion")
+	if colocacion and colocacion.Controles.Visible then return end -- está poniendo una freidora
 	abierto = true
 	elegida = 0
 	fondo.Visible = true
@@ -1696,6 +1697,13 @@ local function cerrarLibro()
 		if not abierto then fondo.Visible = false end
 	end)
 	t:Play()
+end
+
+-- cierra el libro y saca el fantasma de esa freidora para escoger dónde va
+ponerEnLocal = function(nivel)
+	cerrarLibro()
+	local inputs = ReplicatedStorage:FindFirstChild("ColocacionInputs")
+	if inputs then inputs.EntrarFantasma:Fire(nivel) end
 end
 
 local function alternar()
@@ -1742,14 +1750,17 @@ mostrarBoton()
 
 -- punto rojo en la Tienda y en el botón del libro: alcanza para la freidora que sigue.
 -- En el tutorial, además, el botón late: es lo único que hay que tocar.
-local puntoTienda = botonesTab[1].Punto
+local puntoTienda, puntoCocina = botonesTab[1].Punto, botonesTab[2].Punto
 local latirAbrir = TweenService:Create(escalaAbrir, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.2 })
 local latiendo = false
 local function revisarPuntos()
 	local costo = jugador:GetAttribute("CostoFreidora")
 	local hay = typeof(costo) == "number" and num("Plata") >= costo
 	puntoTienda.Visible = hay and cur ~= 1
-	puntoAbrir.Visible = hay
+	-- hay una guardada y cabe en el local: punto en la Cocina
+	local porPoner = not cocinaLlena() and tostring(jugador:GetAttribute("InvFreidoras")):find("[1-9]") ~= nil
+	puntoCocina.Visible = porPoner and cur ~= 2
+	puntoAbrir.Visible = hay or porPoner
 	local debe = hay and not abierto and jugador:GetAttribute("PasoInicio") == 3 and not menosAnimacion()
 	if debe ~= latiendo then
 		latiendo = debe
@@ -1764,7 +1775,7 @@ end
 
 -- lo que cambia la estructura de una página (freidoras, objetivo) redibuja; la plata y los
 -- contadores se actualizan en su sitio, sin rearmar
-local ATRIBUTOS_ESTRUCTURA = { "NivelesFreidoras", "FreidorasGuardadas", "SiguienteFreidora", "MisionTexto", "NombreEtapa" }
+local ATRIBUTOS_ESTRUCTURA = { "NivelesFreidoras", "InvFreidoras", "SiguienteFreidora", "MisionTexto", "NombreEtapa" }
 firmaActual = function()
 	local partes = {}
 	for _, a in ATRIBUTOS_ESTRUCTURA do
@@ -1813,7 +1824,7 @@ local function contarMaquinas()
 	for v in tostring(jugador:GetAttribute("NivelesFreidoras") or ""):gmatch("%d+") do
 		if v ~= "0" then n += 1 end
 	end
-	for v in tostring(jugador:GetAttribute("FreidorasGuardadas") or ""):gmatch("%d+") do n += tonumber(v) end
+	for v in tostring(jugador:GetAttribute("InvFreidoras") or ""):gmatch("%d+") do n += tonumber(v) end
 	return n
 end
 local maquinasAntes = contarMaquinas()
@@ -1827,6 +1838,14 @@ local function alCambiar()
 		local ahora = contarMaquinas()
 		if abierto and ahora > maquinasAntes then
 			celebrar("¡Nueva!")
+			-- recién comprada: si cabe, sigue ponerla en el local
+			local nivel = comprada
+			comprada = 0
+			if nivel > 0 and not cocinaLlena() then
+				task.delay(0.9, function()
+					if abierto then ponerEnLocal(nivel) end
+				end)
+			end
 		end
 		maquinasAntes = ahora
 		if firmaActual() ~= firma then refrescar() end

@@ -1,90 +1,99 @@
--- Freidoras: cada nivel es una máquina distinta que se compra en el libro. Ninguna sube
--- de nivel. La nueva se pone sola en la cocina; si no hay puesto, entra por la más
--- viejita, que pasa a la bodega. Solo las puestas en la cocina producen.
--- Nivel 1 (paila de barro) solo fríe a mano: tocarla ("Freír"). Desde el nivel 2
--- la freidora fríe sola: automatizar se gana, no viene regalado.
+-- Freidoras: el jugador las pone donde quiera en su negocio (colocación libre), las
+-- mueve y las guarda en su inventario (la bodega del libro). Cada nivel es una máquina
+-- distinta que se compra aparte en el libro: ninguna se mejora en el lugar.
+-- Cada freidora PUESTA es un generador: produce sola buñuelos por segundo
+-- (Balance.Freidora.ProduccionPorSegundo). Las guardadas no producen. No se fríe a mano.
 -- Los modelos de cada nivel están en ModelosFreidora.luau.
--- El servidor arma el modelo, valida dónde se pone, cobra y decide la producción.
+-- El servidor valida dónde se pone (dueño, inventario, piso, choques, frecuencia),
+-- arma el modelo, cobra y decide la producción. El cliente solo dibuja el fantasma.
+--
+-- Atributos del jugador (los escribe este script):
+--   InvFreidoras ("n1,n2,n3,n4,n5": guardadas por nivel), Freidoras (puestas),
+--   SiguienteFreidora (nivel que sigue por conocer) y CostoFreidora (su precio),
+--   NivelMax, SumaNiveles, NivelesFreidoras (las puestas), YaFrio,
+--   FreidorasTotales (puestas + guardadas), NivelMaxTotal (también las guardadas),
+--   VecesPuesta (Objetivos), MultProduccion (turbo y etapa; numerito del cliente),
+--   InvPrueba (solo Studio: cuántas del inventario son de prueba y no se guardan)
+-- Atributos de cada freidora puesta: Nivel, Puesto (id único, ya no es un lugar), PorSegundo
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
 local F = Balance.Freidora
-local MAXIMO = F.Maximo     -- freidoras por jugador
-local SEGUNDOS = F.Segundos -- cada cuanto produce
+local MAXIMO = F.Maximo -- freidoras puestas a la vez
+local TICK = F.TickSegundos -- cada cuanto se suma la producción
 local Modelos = require(script.Parent:WaitForChild("ModelosFreidora"))
--- por nivel: buñuelos que hace sola cada SEGUNDOS, y los que da cada toque a mano
-local PRODUCCION = F.Produccion
-local POR_TOQUE = F.PorToque -- por tanda frita a mano (x2 si sale perfecta)
--- curva de progreso (docs/progreso.md): ~3 min 2ª freidora, ~10 min banda, ~30 min nivel 5, ~60 min 5ª freidora
-local PRECIOS = F.Precios -- precio de comprar una freidora de cada nivel
-local PRIMERA_FRITURA = F.PrimeraFritura  -- la primera vez sale una tanda grande (momento "wow")
-local ESPERA_TOQUE = F.EsperaToque  -- segundos entre toques
--- Freír a mano es un juego de tiempo: el primer toque echa la masa y una barra se
--- llena en DURA segundos; el segundo toque saca la tanda. Sacarla en la zona dorada
--- da el doble. Si nadie la saca, a los DURA + QUEMA segundos se quema (sale la mitad).
--- FreirBarra.local.luau dibuja la barra con los mismos números.
-local DURA = F.Dura
-local QUEMA = F.Quema
-local DORADA_DESDE, DORADA_HASTA = F.DoradaDesde, F.DoradaHasta
+local moduloColision = script.Parent:WaitForChild("ColisionFreidora")
+local Colision = require(moduloColision)
+moduloColision:Clone().Parent = ReplicatedStorage -- el fantasma usa la misma regla
+local NIVELES = Modelos.MAXIMO
+-- buñuelos por segundo de cada nivel (puede tener decimales: se acumulan)
+local PRODUCCION = F.ProduccionPorSegundo
+-- precio de una freidora de cada nivel; la primera la regala el tutorial (Inicio). Ver docs/progreso.md
+local PRECIOS = F.Precios
+local ESCALA = F.Escala
+local ESPERA_PONER = F.EsperaPoner
+local REDUCCION = F.ReduccionCaja
+local MAX_RESTAURAR = 200 -- tope de freidoras que se leen de un guardado (por si viene dañado)
+local MAX_INVENTARIO = 9999
 
-local plantilla = Modelos.armar(1)
-plantilla.Parent = ReplicatedStorage -- el cliente la usa para la vista previa
-
--- Catálogo para el libro (Libro.local.luau): el cliente lee de aquí el nombre, la
--- producción y el modelo de cada nivel, así los números salen de las mismas tablas.
+-- Catálogo para el libro (Libro.local.luau) y para el fantasma de colocar: el cliente
+-- lee de aquí el nombre, la producción y el modelo de cada nivel, y la escala.
+-- "Segundos" es 1 y "Produccion" es por segundo, así produccion / Segundos da buñuelos por segundo.
 local catalogo = Instance.new("Folder")
 catalogo.Name = "CatalogoFreidoras"
 catalogo:SetAttribute("Maximo", MAXIMO)
-catalogo:SetAttribute("Segundos", SEGUNDOS)
+catalogo:SetAttribute("Segundos", 1)
+catalogo:SetAttribute("Escala", ESCALA)
+catalogo:SetAttribute("Reduccion", REDUCCION) -- caja de colisión del cliente
 for nivel, nombre in Modelos.NOMBRES do
 	local modelo = Modelos.armar(nivel)
 	modelo.Name = tostring(nivel)
 	modelo:SetAttribute("Nombre", nombre)
 	modelo:SetAttribute("Produccion", PRODUCCION[nivel] or 0)
-	modelo:SetAttribute("PorToque", POR_TOQUE[nivel] or 0)
+	modelo:SetAttribute("PorSegundo", PRODUCCION[nivel] or 0)
 	modelo:SetAttribute("Precio", PRECIOS[nivel])
 	modelo.Parent = catalogo
 end
 catalogo.Parent = ReplicatedStorage
 
--- lo que pide el libro (el servidor valida todo)
-local function remoto(nombre)
+local function crearRemoto(nombre)
 	local r = Instance.new("RemoteEvent")
 	r.Name = nombre
 	r.Parent = ReplicatedStorage
 	return r
 end
-local comprarPedido = remoto("ComprarFreidora") -- (nivel) comprar una máquina de ese nivel
-local ponerPedido = remoto("PonerFreidora") -- (nivel) sacar una de la bodega y ponerla en la cocina
-local guardarPedido = remoto("GuardarFreidora") -- (puesto) quitar la de ese puesto y guardarla
+local comprar = crearRemoto("ComprarFreidora") -- cliente -> servidor: (nivel); la suma al inventario
+local guardarPedido = crearRemoto("GuardarFreidora") -- el libro pide guardar una puesta: (posición en NivelesFreidoras)
+local poner = crearRemoto("PonerFreidora") -- cliente -> servidor: (nivel, cf)
+local aviso = crearRemoto("AvisoFreidora") -- servidor -> cliente: (texto)
+local iniciarMover = crearRemoto("IniciarMover") -- servidor -> cliente: (nivel)
 
--- Las freidoras van en la cocina, detrás del mostrador, en puestos fijos (todo
--- pasa dentro del local). Posiciones relativas a Piso__base: x a lo largo de la
--- cocina, z hacia la pared del fondo; el frente de la freidora mira al mostrador.
-local PUESTOS = { -1, -8, 6, -15, 13 }
+-- Lugares del negocio viejo (puestos fijos de la cocina). Ya no mandan: solo sirven para
+-- leer guardados viejos (que traen "p") y como primeros lugares donde buscar un hueco libre.
+-- Posiciones relativas a Piso__base: x a lo largo de la cocina, z hacia la pared del fondo.
+local PUESTOS_VIEJOS = { -1, -8, 6, -15, 13 }
 local Z_COCINA = 11.4
-local ESCALA = 0.9 -- un poco más chicas para que quepan y quede pasillo
 
-local function puestoCocina(negocio, i)
-	local piso = negocio:FindFirstChild("Piso__base", true)
-	if not piso or not PUESTOS[i] then return nil end
-	return piso.CFrame * CFrame.new(PUESTOS[i], piso.Size.Y / 2, Z_COCINA)
-end
-
-local function puestoLibre(carpeta)
-	local usados = {}
-	for _, f in carpeta:GetChildren() do
-		local p = f:GetAttribute("Puesto")
-		if p then usados[p] = true end
-	end
-	for i = 1, #PUESTOS do
-		if not usados[i] then return i end
-	end
-	return nil
+-- estado por jugador (todo en memoria; los atributos son solo el reflejo para el cliente)
+local estado = {}
+local function estadoNuevo()
+	return {
+		inv = table.create(NIVELES, 0), -- guardadas por nivel
+		prueba = table.create(NIVELES, 0), -- cuántas de esas son de prueba (solo Studio)
+		vecesPuesta = 0,
+		mejorPuesta = 1, -- el nivel más alto que ya puso (la primera de cada nivel se celebra)
+		acum = 0, -- buñuelos fraccionarios que aún no se suman
+		siguientePuesto = 1,
+		ultimoPoner = 0,
+		ultimaAccion = 0,
+		listo = false, -- ya se restauró el guardado
+	}
 end
 
 local function negocioDe(jugador)
@@ -101,274 +110,219 @@ local function carpetaDe(negocio)
 	return carpeta
 end
 
+local function pisoDe(negocio)
+	local piso = negocio:FindFirstChild("Piso__base", true)
+	return piso and piso:IsA("BasePart") and piso or nil
+end
 
--- el aceite turbo (regalo del tutorial) duplica lo que se frie mientras dure
+-- el aceite turbo (regalo del tutorial) duplica lo que se produce mientras dure
 local function multiplicador(jugador)
 	local hasta = jugador:GetAttribute("TurboHasta")
 	return (typeof(hasta) == "number" and hasta > os.time()) and Balance.Inicio.TurboMult or 1
 end
 
--- la bodega: cuántas máquinas guardadas hay de cada nivel. Vive en el atributo
--- "FreidorasGuardadas" ("0,1,0,0,0"), que también leen el libro y Guardado.
-local function leerBodega(jugador)
-	local t = table.create(Modelos.MAXIMO, 0)
-	local s = jugador:GetAttribute("FreidorasGuardadas")
-	if typeof(s) == "string" then
-		local i = 0
-		for v in s:gmatch("%d+") do
-			i += 1
-			if i <= Modelos.MAXIMO then t[i] = tonumber(v) or 0 end
-		end
+local function sumaInventario(st)
+	local t = 0
+	for _, n in st.inv do t += n end
+	return t
+end
+
+local function escribirInventario(jugador, st)
+	jugador:SetAttribute("InvFreidoras", table.concat(st.inv, ","))
+	jugador:SetAttribute("InvPrueba", table.concat(st.prueba, ","))
+end
+
+local function ordenadas(carpeta)
+	-- las freidoras puestas, por id de Puesto (el orden de NivelesFreidoras)
+	local lista = {}
+	for _, f in carpeta:GetChildren() do
+		if f:IsA("Model") then table.insert(lista, f) end
+	end
+	table.sort(lista, function(a, b)
+		return (a:GetAttribute("Puesto") or 0) < (b:GetAttribute("Puesto") or 0)
+	end)
+	return lista
+end
+
+-- puestas + guardadas, sin las de prueba de Studio
+local function totalCompradas(st, carpeta)
+	local t = sumaInventario(st)
+	for _, n in st.prueba do t -= n end
+	for _, f in carpeta:GetChildren() do
+		if f:IsA("Model") and not f:GetAttribute("DePrueba") then t += 1 end
 	end
 	return t
 end
 
-local function sumarBodega(jugador, nivel, cuantas)
-	local t = leerBodega(jugador)
-	t[nivel] = math.max(0, t[nivel] + cuantas)
-	jugador:SetAttribute("FreidorasGuardadas", table.concat(t, ","))
-end
-
--- buñuelos que saltan de la paila al freír a mano
-local function saltarBunuelos(freidora, cantidad)
-	local aceite = freidora:FindFirstChild("Aceite")
-	if not aceite then return end
-	for _ = 1, math.min(cantidad, 6) do
-		local b = Instance.new("Part")
-		b.Shape = Enum.PartType.Ball
-		b.Size = Vector3.new(0.7, 0.7, 0.7)
-		b.Color = Color3.fromHex("C9711F")
-		b.Material = Enum.Material.SmoothPlastic
-		b.CanCollide = false
-		b.CanQuery = false
-		b.CanTouch = false
-		b.CFrame = aceite.CFrame * CFrame.new(0.4, 0, 0)
-		b.Parent = freidora
-		b.AssemblyLinearVelocity = Vector3.new(math.random(-6, 6), math.random(22, 30), math.random(-6, 6))
-		task.delay(1.1, b.Destroy, b)
-	end
-	local chispas = aceite:FindFirstChild("Chispas")
-	if chispas then chispas:Emit(cantidad >= PRIMERA_FRITURA and 40 or 8) end
-end
-
-local function corto(n)
-	-- números grandes estilo brainrot (docs/diseno.md): 9.999 · 12,3K · 123K · 4,56M · 7B · 1,2T · 3Qa · 9Qi
-	-- La K empieza en 10.000 pero divide entre 1.000. Se corta hacia abajo para no mostrar más de lo que hay.
-	-- Esta función está copiada en varios scripts: si la cambias, cámbiala en todos (busca "estilo brainrot").
-	n = math.floor(tonumber(n) or 0)
-	if n < 0 then return "-" .. corto(-n) end
-	for _, u in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K", 1e4 } } do
-		if n >= (u[3] or u[1]) then
-			local v = n / u[1]
-			local s
-			if v >= 100 then
-				s = string.format("%.0f", math.floor(v))
-			elseif v >= 10 then
-				s = string.format("%.1f", math.floor(v * 10 + 1e-9) / 10)
-			else
-				s = string.format("%.2f", math.floor(v * 100 + 1e-9) / 100)
-			end
-			if s:find("%.") then
-				s = s:gsub("0+$", ""):gsub("%.$", "")
-			end
-			return (s:gsub("%.", ",")) .. u[2]
-		end
-	end
-	local s = string.format("%d", n):reverse():gsub("(%d%d%d)", "%1."):reverse()
-	return (s:gsub("^%.", ""))
-end
-
-local ultimoToque = {}
-local tandas = {} -- freidora -> { inicio, boton } mientras hay una tanda en el aceite
-
--- letrerito que sube encima de la freidora ("¡PERFECTO! +6")
-local function letreroResultado(freidora, texto, color)
-	local cuerpo = freidora:FindFirstChild("Cuerpo") or freidora.PrimaryPart
-	if not cuerpo then return end
-	local b = Instance.new("BillboardGui")
-	b.Size = UDim2.fromOffset(220, 50)
-	b.StudsOffsetWorldSpace = Vector3.new(0, 5.5, 0)
-	b.AlwaysOnTop = true -- que el personaje no lo tape
-	b.LightInfluence = 0
-	b.MaxDistance = 60
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 1)
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.TextColor3 = color
-	l.Text = texto
-	local borde = Instance.new("UIStroke")
-	borde.Color = Color3.fromHex("1E1512")
-	borde.Thickness = 3
-	borde.Parent = l
-	l.Parent = b
-	b.Parent = cuerpo
-	TweenService:Create(b, TweenInfo.new(1.2), { StudsOffsetWorldSpace = Vector3.new(0, 8, 0) }):Play()
-	Debris:AddItem(b, 1.3)
-end
-
-local function sumar(jugador, freidora, cantidad)
-	local actuales = jugador:GetAttribute("Bunuelos")
-	if typeof(actuales) ~= "number" then return 0 end
-	cantidad = math.max(1, math.floor(cantidad * multiplicador(jugador) * (jugador:GetAttribute("MultEtapa") or 1))) -- Renacer.legacy.luau
-	jugador:SetAttribute("Bunuelos", actuales + cantidad)
-	saltarBunuelos(freidora, cantidad)
-	return cantidad
-end
-
--- sacar la tanda: el servidor mide el tiempo con su propio reloj
-local function sacar(jugador, freidora, quemada)
-	local tanda = tandas[freidora]
-	if not tanda then return end
-	tandas[freidora] = nil
-	freidora:SetAttribute("FrieDesde", nil)
-	if tanda.boton.Parent then tanda.boton.ActionText = "Freír" end
-	local base = POR_TOQUE[freidora:GetAttribute("Nivel") or 1] or 1
-	local avance = (os.clock() - tanda.inicio) / DURA
-	if quemada then
-		local n = sumar(jugador, freidora, math.ceil(base / 2))
-		letreroResultado(freidora, `¡Se quemó! +{corto(n)}`, Color3.fromHex("FF8A80"))
-	elseif avance >= DORADA_DESDE - 0.03 and avance <= DORADA_HASTA + 0.03 then
-		-- un poco de margen por el retraso de la red
-		local n = sumar(jugador, freidora, base * 2)
-		letreroResultado(freidora, `¡PERFECTO! +{corto(n)}`, Color3.fromHex("FFD36B"))
-		jugador:SetAttribute("Perfectos", (jugador:GetAttribute("Perfectos") or 0) + 1)
-	else
-		local n = sumar(jugador, freidora, base)
-		letreroResultado(freidora, `+{corto(n)}`, Color3.fromHex("FFF1C9"))
-	end
-end
-
-local function freirAMano(jugador, freidora, boton)
-	local negocio = freidora.Parent and freidora.Parent.Parent -- Negocio_<id>/Freidoras/Freidora
-	if not negocio or negocio.Name ~= "Negocio_" .. jugador.UserId then return end -- solo el dueño
-	if os.clock() - (ultimoToque[jugador] or 0) < ESPERA_TOQUE then return end
-	ultimoToque[jugador] = os.clock()
-	if typeof(jugador:GetAttribute("Bunuelos")) ~= "number" then return end
-
-	if not jugador:GetAttribute("YaFrio") then
-		-- la primera vez sale una tanda grande de una: el "wow" antes de enseñar el tiempo
-		local actuales = jugador:GetAttribute("Bunuelos")
-		local cantidad = PRIMERA_FRITURA * (jugador:GetAttribute("MultEtapa") or 1)
-		jugador:SetAttribute("Bunuelos", actuales + cantidad)
-		jugador:SetAttribute("YaFrio", true) -- Inicio y Clientes escuchan este atributo
-		saltarBunuelos(freidora, cantidad)
-		return
-	end
-
-	if tandas[freidora] then
-		sacar(jugador, freidora, false)
-		return
-	end
-	local tanda = { inicio = os.clock(), boton = boton }
-	tandas[freidora] = tanda
-	freidora:SetAttribute("FrieDesde", workspace:GetServerTimeNow())
-	boton.ActionText = "¡Sacar!"
-	task.delay(DURA + QUEMA, function()
-		if tandas[freidora] ~= tanda then return end
-		if freidora.Parent then sacar(jugador, freidora, true) else tandas[freidora] = nil end
-	end)
-end
-
--- el nivel más alto que tiene, puesto o guardado
-local function mejorNivel(jugador, carpeta)
-	local mejor = 0
-	for _, f in carpeta:GetChildren() do mejor = math.max(mejor, f:GetAttribute("Nivel") or 1) end
-	for nivel, n in leerBodega(jugador) do
-		if n > 0 then mejor = math.max(mejor, nivel) end
-	end
-	return mejor
-end
-
--- atributos que leen los demás scripts. Solo cuentan las máquinas puestas en la cocina.
-local function actualizar(jugador, carpeta)
+-- recalcula los atributos que leen Libro, Inicio, Objetivos y Clientes
+local function actualizarContadores(jugador, carpeta)
+	local st = estado[jugador]
+	local lista = ordenadas(carpeta)
+	local n = #lista
+	jugador:SetAttribute("Freidoras", n) -- puestas
+	jugador:SetAttribute("FreidorasTotales", st and totalCompradas(st, carpeta) or n) -- Sonidos
 	local maximo, suma = 0, 0
-	local porPuesto = table.create(MAXIMO, 0)
-	for _, f in carpeta:GetChildren() do
+	local niveles = {}
+	for _, f in lista do
 		local nivel = f:GetAttribute("Nivel") or 1
 		maximo = math.max(maximo, nivel)
 		suma += nivel
-		local puesto = f:GetAttribute("Puesto")
-		if typeof(puesto) == "number" and porPuesto[puesto] then porPuesto[puesto] = nivel end
+		table.insert(niveles, nivel)
 	end
-	jugador:SetAttribute("Freidoras", #carpeta:GetChildren())
-	jugador:SetAttribute("NivelMax", maximo) -- lo escucha Inicio (paso: comprar la de nivel 2)
+	jugador:SetAttribute("NivelMax", maximo) -- lo escucha Inicio (paso: comprar y poner la segunda)
+	local maximoTotal = maximo -- no baja al mover o guardar: Sonidos no repite
+	if st then
+		for nivel, cantidad in st.inv do
+			if cantidad > 0 then maximoTotal = math.max(maximoTotal, nivel) end
+		end
+	end
+	jugador:SetAttribute("NivelMaxTotal", maximoTotal)
 	jugador:SetAttribute("SumaNiveles", suma) -- Clientes: más cocina, clientes con más hambre
-	-- nivel de la freidora de cada puesto ("2,1,0,0,0"; 0 = puesto vacío): lo lee el libro
-	jugador:SetAttribute("NivelesFreidoras", table.concat(porPuesto, ","))
-	-- la máquina que conviene comprar ahora: la siguiente que no tiene (nil con la cocina toda de oro)
-	local siguiente = math.min(mejorNivel(jugador, carpeta) + 1, Modelos.MAXIMO)
-	if suma >= MAXIMO * Modelos.MAXIMO then siguiente = nil end
+	-- la siguiente por conocer: una más que la mejor que tiene, puesta o guardada
+	local siguiente = maximoTotal < NIVELES and maximoTotal + 1 or nil
 	jugador:SetAttribute("SiguienteFreidora", siguiente)
-	jugador:SetAttribute("CostoFreidora", siguiente and PRECIOS[siguiente])
+	jugador:SetAttribute("CostoFreidora", siguiente and PRECIOS[siguiente]) -- la meta que muestra el cliente
+	-- nivel de cada freidora puesta, por orden de Puesto ("2,1,0,0,0"; rellena con 0 hasta
+	-- el máximo): lo lee el libro, y GuardarFreidora recibe la posición en esta lista
+	while #niveles < MAXIMO do table.insert(niveles, 0) end
+	jugador:SetAttribute("NivelesFreidoras", table.concat(niveles, ","))
 end
 
--- arma una freidora en "destino" dentro de la carpeta del negocio, sin validar ni cobrar
-local function ponerFreidora(jugador, carpeta, destino, nivel, puesto)
-	nivel = nivel or 1
+-- Caja de colisión de cada nivel: el bounding box del modelo a escala ESCALA. La regla
+-- de choque está en ColisionFreidora.luau (la misma que usa el cliente).
+local cajas = {}
+local function cajaDe(nivel)
+	local c = cajas[nivel]
+	if c then return c end
+	local m = Modelos.armar(nivel)
+	m:ScaleTo(ESCALA)
+	m:PivotTo(CFrame.identity)
+	c = Colision.medirCaja(m, REDUCCION)
+	m:Destroy()
+	cajas[nivel] = c
+	return c
+end
+
+local function espacioLibre(negocio, nivel, cframe, ignorar, conPersonas)
+	local piso = pisoDe(negocio)
+	return piso ~= nil and not Colision.choca(negocio, piso, cajaDe(nivel), cframe, cajaDe, ignorar, conPersonas)
+end
+
+-- ¿el punto (x, z en coordenadas del piso) cae dentro del piso?
+local function dentroDelPiso(piso, x, z)
+	return math.abs(x) <= piso.Size.X / 2 and math.abs(z) <= piso.Size.Z / 2
+end
+
+-- pivote sobre el piso en (x, z) locales con giro "yaw" (radianes, alrededor de Y)
+local function pivoteEn(piso, x, z, yaw)
+	return piso.CFrame * CFrame.new(x, piso.Size.Y / 2, z) * CFrame.Angles(0, yaw, 0)
+end
+
+-- busca un lugar libre para una freidora: primero los puestos viejos de la cocina y luego
+-- filas hacia el fondo y el frente. Devuelve el pivote o nil.
+local function buscarLibre(negocio, nivel)
+	local piso = pisoDe(negocio)
+	if not piso then return nil end
+	local xs = { table.unpack(PUESTOS_VIEJOS) }
+	for x = -22, 22, 1 do table.insert(xs, x) end
+	for _, z in { Z_COCINA, 11, 10.5, 12, 7, 2.5, -2, -6.5, -11 } do
+		for _, x in xs do
+			if dentroDelPiso(piso, x, z) then
+				local cf = pivoteEn(piso, x, z, 0)
+				if espacioLibre(negocio, nivel, cf, nil, true) then return cf end
+			end
+		end
+	end
+	return nil
+end
+
+-- arma una freidora en "destino" dentro de la carpeta del negocio, sin validar ni cobrar.
+-- "puesto" es el id único (si falta, se asigna el siguiente).
+local function construir(jugador, carpeta, destino, nivel, puesto, dePrueba)
+	nivel = math.clamp(math.floor(nivel or 1), 1, NIVELES)
+	local st = estado[jugador]
+	if not puesto then
+		puesto = st and st.siguientePuesto or 1
+	end
+	if st then st.siguientePuesto = math.max(st.siguientePuesto, puesto + 1) end
 	local freidora = Modelos.armar(nivel)
 	freidora:ScaleTo(ESCALA)
 	freidora:PivotTo(destino)
 	freidora:SetAttribute("Puesto", puesto)
+	freidora:SetAttribute("PorSegundo", PRODUCCION[nivel] or 0) -- el cliente lo usa para el "+X"
+	freidora:SetAttribute("DePrueba", dePrueba or nil) -- solo Studio: no se guarda
 	local aceite = freidora:FindFirstChild("Aceite")
-	local humo = Instance.new("ParticleEmitter")
-	humo.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	humo.Rate = 3
-	humo.Lifetime = NumberRange.new(1, 2)
-	humo.Speed = NumberRange.new(1, 2)
-	humo.Size = NumberSequence.new(0.6, 1.2)
-	humo.Transparency = NumberSequence.new(0.6, 1)
-	humo.EmissionDirection = Enum.NormalId.Right -- el cilindro esta acostado
-	humo.Parent = aceite
-	local chispas = Instance.new("ParticleEmitter")
-	chispas.Name = "Chispas"
-	chispas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	chispas.Color = ColorSequence.new(Color3.fromHex("FFD36B"))
-	chispas.Rate = 0
-	chispas.Lifetime = NumberRange.new(0.4, 0.8)
-	chispas.Speed = NumberRange.new(8, 14)
-	chispas.SpreadAngle = Vector2.new(40, 40)
-	chispas.Size = NumberSequence.new(0.5, 0)
-	chispas.EmissionDirection = Enum.NormalId.Right
-	chispas.Parent = aceite
+	if aceite then
+		-- chispas de un solo golpe: las dispara el cliente (Emit en el servidor no se replica)
+		local chispas = Instance.new("ParticleEmitter")
+		chispas.Name = "Chispas"
+		chispas.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		chispas.Color = ColorSequence.new(Color3.fromHex("FFD36B"))
+		chispas.Rate = 0
+		chispas.Lifetime = NumberRange.new(0.4, 0.8)
+		chispas.Speed = NumberRange.new(8, 14)
+		chispas.SpreadAngle = Vector2.new(40, 40)
+		chispas.Size = NumberSequence.new(0.5, 0)
+		chispas.EmissionDirection = Enum.NormalId.Right
+		chispas.Parent = aceite
+	end
 
-	-- tocar la freidora la pone a freír (sirve igual en PC, celular y consola)
-	local boton = Instance.new("ProximityPrompt")
-	boton.Name = "Freir"
-	boton.ActionText = "Freír"
-	boton.ObjectText = "Freidora"
-	boton.HoldDuration = 0
-	boton.MaxActivationDistance = 14
-	boton.RequiresLineOfSight = false
-	boton.Parent = freidora:FindFirstChild("Cuerpo") or freidora.PrimaryPart
-	boton.Triggered:Connect(function(quien)
-		freirAMano(quien, freidora, boton)
-	end)
+	local cuerpo = freidora:FindFirstChild("Cuerpo") or freidora.PrimaryPart
+
+	-- mover: la guarda y el cliente entra al modo fantasma (IniciarMover)
+	local mover = Instance.new("ProximityPrompt")
+	mover.Name = "Mover"
+	mover.ActionText = "Mover"
+	mover.ObjectText = "Freidora"
+	mover.KeyboardKeyCode = Enum.KeyCode.E
+	mover.GamepadKeyCode = Enum.KeyCode.ButtonX
+	mover.HoldDuration = 0
+	mover.MaxActivationDistance = 14
+	mover.RequiresLineOfSight = false
+	mover.Parent = cuerpo
+
+	-- guardar: vuelve al inventario
+	local guardar = Instance.new("ProximityPrompt")
+	guardar.Name = "Guardar"
+	guardar.ActionText = "Guardar"
+	guardar.ObjectText = "Freidora"
+	guardar.KeyboardKeyCode = Enum.KeyCode.G
+	guardar.GamepadKeyCode = Enum.KeyCode.ButtonB
+	guardar.HoldDuration = 0
+	guardar.MaxActivationDistance = 14
+	guardar.RequiresLineOfSight = false
+	guardar.UIOffset = Vector2.new(0, 140) -- uno debajo del otro para que no se tapen
+	guardar.Parent = cuerpo
 
 	freidora.Parent = carpeta
-	actualizar(jugador, carpeta)
+	actualizarContadores(jugador, carpeta)
 	return freidora
 end
 
--- la freidora gratis del tutorial, en la acera al lado de donde aparece el jugador.
--- La usa Inicio.legacy.luau; devuelve la freidora.
+-- la freidora gratis del tutorial: en un lugar libre de la cocina (los puestos viejos primero).
+-- La usan Inicio.legacy.luau y Renacer.legacy.luau; devuelve la freidora.
 local inicial = Instance.new("BindableFunction")
 inicial.Name = "FreidoraInicial"
 inicial.Parent = ServerStorage
 inicial.OnInvoke = function(jugador)
 	local negocio = negocioDe(jugador)
-	if not negocio then return nil end
+	if not negocio or not estado[jugador] then return nil end
 	local carpeta = carpetaDe(negocio)
-	if #carpeta:GetChildren() > 0 then return carpeta:GetChildren()[1] end
-	local destino = puestoCocina(negocio, 1)
-	if not destino then return nil end
-	local f = ponerFreidora(jugador, carpeta, destino, 1, 1)
-	return f
+	local ya = ordenadas(carpeta)
+	if #ya > 0 then return ya[1] end
+	local destino = buscarLibre(negocio, 1)
+	if not destino then
+		local st = estado[jugador]
+		st.inv[1] += 1 -- sin hueco: no se pierde
+		escribirInventario(jugador, st)
+		actualizarContadores(jugador, carpeta)
+		return nil
+	end
+	return construir(jugador, carpeta, destino, 1)
 end
 
 
--- celebración al comprar una freidora: que se sienta como abrir un regalo.
+-- celebración al poner la primera freidora de un nivel nuevo: que se sienta como abrir un regalo.
 -- Aparece con rebote, explota en chispas doradas y confeti, brilla y muestra qué ganó.
 -- Todo es visual (sin depender del sonido) y lo ven también los demás jugadores.
 local CONFETI = ColorSequence.new({
@@ -426,13 +380,13 @@ local function celebrar(freidora, titulo, subtitulo)
 
 	-- 1. aparece chiquita y rebota hasta su tamaño
 	local tam = Instance.new("NumberValue")
-	tam.Value = 0.15
+	tam.Value = 0.15 * ESCALA
 	freidora:ScaleTo(tam.Value)
 	tam.Changed:Connect(function(v)
-		if freidora.Parent then freidora:ScaleTo(math.max(v, 0.05)) end
+		if freidora.Parent then freidora:ScaleTo(math.max(v, 0.05 * ESCALA)) end
 	end)
-	local crecer = TweenService:Create(tam, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 })
-	crecer.Completed:Connect(function() tam:Destroy() freidora:ScaleTo(1) end)
+	local crecer = TweenService:Create(tam, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = ESCALA })
+	crecer.Completed:Connect(function() tam:Destroy() freidora:ScaleTo(ESCALA) end)
 	crecer:Play()
 
 	-- 2. chispas doradas y confeti
@@ -485,157 +439,293 @@ local function celebrar(freidora, titulo, subtitulo)
 	Debris:AddItem(centro, 3.5)
 end
 
+
+local function textoNumero(n)
+	return (string.format("%g", n):gsub("%.", ","))
+end
+
 local function queGana(nivel)
-	local p = PRODUCCION[nivel] or 0
-	return p > 0 and `¡Fríe sola! +{p} cada {SEGUNDOS} s` or `+{POR_TOQUE[nivel]} por toque`
+	return `¡Fríe sola! +{textoNumero(PRODUCCION[nivel] or 0)} por segundo`
 end
 
--- la máquina puesta de menor nivel (la primera que se cambia cuando la cocina está llena)
-local function masViejita(carpeta)
-	local peor, nivelPeor = nil, math.huge
-	for _, f in carpeta:GetChildren() do
-		local nivel = f:GetAttribute("Nivel") or 1
-		if nivel < nivelPeor then peor, nivelPeor = f, nivel end
+local function esDueno(jugador, freidora)
+	local carpeta = freidora.Parent
+	local negocio = carpeta and carpeta.Parent
+	return negocio ~= nil and negocio.Name == "Negocio_" .. jugador.UserId
+end
+
+-- Mover / Guardar: la freidora se quita del negocio y suma 1 al inventario (en el mismo
+-- paso, sin esperas: no se duplica ni se pierde). Con "mover" el cliente entra al fantasma.
+local function guardarEnInventario(jugador, freidora, mover)
+	local st = estado[jugador]
+	if not st or not st.listo or not freidora.Parent or not esDueno(jugador, freidora) then return end
+	-- hasta la primera venta no se toca la del tutorial (se perdería la guía)
+	if (jugador:GetAttribute("PasoInicio") or 0) ~= 0 and (jugador:GetAttribute("Ventas") or 0) < 1 then
+		aviso:FireClient(jugador, "Primero atiende un cliente")
+		return
 	end
-	return peor, nivelPeor
-end
-
-local function aBodega(jugador, freidora)
-	sumarBodega(jugador, freidora:GetAttribute("Nivel") or 1, 1)
+	if os.clock() - st.ultimaAccion < 0.3 then return end
+	st.ultimaAccion = os.clock()
+	local nivel = freidora:GetAttribute("Nivel")
+	if typeof(nivel) ~= "number" or nivel % 1 ~= 0 or nivel < 1 or nivel > NIVELES then return end
+	local carpeta = freidora.Parent
+	if freidora:GetAttribute("DePrueba") then st.prueba[nivel] += 1 end
 	freidora:Destroy()
+	st.inv[nivel] += 1
+	escribirInventario(jugador, st)
+	actualizarContadores(jugador, carpeta)
+	if mover then iniciarMover:FireClient(jugador, nivel) end
 end
 
--- pone una máquina en un puesto libre o, si no hay, en el de la más viejita (que va a la
--- bodega). Devuelve nil si la cocina está llena de máquinas iguales o mejores.
-local function ponerEnCocina(jugador, negocio, nivel)
-	local carpeta = carpetaDe(negocio)
-	local puesto = puestoLibre(carpeta)
-	local vieja, nivelViejo = nil, nil
-	if not puesto or #carpeta:GetChildren() >= MAXIMO then
-		vieja, nivelViejo = masViejita(carpeta)
-		if not vieja or nivelViejo >= nivel then return nil end
-		puesto = vieja:GetAttribute("Puesto")
+-- los botones de todas las freidoras, con una sola conexión
+ProximityPromptService.PromptTriggered:Connect(function(boton, quien)
+	local freidora = boton.Parent and boton.Parent.Parent
+	local carpeta = freidora and freidora.Parent
+	if not carpeta or carpeta.Name ~= "Freidoras" or not freidora:IsA("Model") then return end
+	if boton.Name == "Mover" then
+		guardarEnInventario(quien, freidora, true)
+	elseif boton.Name == "Guardar" then
+		guardarEnInventario(quien, freidora, false)
 	end
-	local destino = puestoCocina(negocio, puesto)
-	if not destino then return nil end
-	if vieja then aBodega(jugador, vieja) end
-	return ponerFreidora(jugador, carpeta, destino, nivel, puesto)
-end
+end)
 
-local ultimo = {}
-local function muySeguido(jugador)
-	if os.clock() - (ultimo[jugador] or 0) < 0.4 then return true end
-	ultimo[jugador] = os.clock()
-	return false
-end
-
-local function entero(v, tope)
-	return typeof(v) == "number" and v % 1 == 0 and v >= 1 and v <= tope
-end
-
--- comprar una máquina del nivel que pidió: hasta uno más que la mejor que ya tiene
-comprarPedido.OnServerEvent:Connect(function(jugador, nivel)
-	if not entero(nivel, Modelos.MAXIMO) or muySeguido(jugador) then return end
+-- comprar una freidora: va al inventario y el jugador la pone donde quiera. Se puede
+-- comprar cualquier nivel conocido (hasta uno más que la mejor que tiene), sin tope.
+comprar.OnServerEvent:Connect(function(jugador, nivel)
+	local st = estado[jugador]
+	if not st or not st.listo then return end
+	if typeof(nivel) ~= "number" or nivel % 1 ~= 0 or nivel < 1 or nivel > NIVELES then return end
+	if nivel > (jugador:GetAttribute("NivelMaxTotal") or 0) + 1 then return end
+	if st.inv[nivel] >= MAX_INVENTARIO then return end
+	if os.clock() - (st.ultimaCompra or 0) < 0.5 then return end
 	local negocio = negocioDe(jugador)
 	if not negocio then return end
-	local carpeta = carpetaDe(negocio)
-	if nivel > mejorNivel(jugador, carpeta) + 1 then return end
-	local precio = PRECIOS[nivel]
+	local costo = PRECIOS[nivel]
 	local plata = jugador:GetAttribute("Plata")
-	if typeof(plata) ~= "number" or plata < precio then return end
-	if not puestoCocina(negocio, 1) then return end -- el local todavía no está listo
-	jugador:SetAttribute("Plata", plata - precio)
-	local nueva = ponerEnCocina(jugador, negocio, nivel)
-	if nueva then
-		celebrar(nueva, `¡{string.upper(Modelos.NOMBRES[nivel])}!`, queGana(nivel))
+	if typeof(plata) ~= "number" or plata < costo then return end
+	st.ultimaCompra = os.clock()
+	jugador:SetAttribute("Plata", plata - costo)
+	st.inv[nivel] += 1
+	escribirInventario(jugador, st)
+	actualizarContadores(jugador, carpetaDe(negocio))
+end)
+
+-- poner una freidora del inventario. El cliente manda (nivel, cf); el servidor decide todo.
+poner.OnServerEvent:Connect(function(jugador, nivel, cf)
+	local st = estado[jugador]
+	if not st or not st.listo then return end
+	-- tipos y rangos: cualquier cosa rara se descarta sin avisar
+	if typeof(nivel) ~= "number" or nivel ~= nivel or nivel % 1 ~= 0 or nivel < 1 or nivel > NIVELES then return end
+	if typeof(cf) ~= "CFrame" then return end
+	local pos, mira = cf.Position, cf.LookVector
+	if not (math.abs(pos.X) < 1e5 and math.abs(pos.Y) < 1e5 and math.abs(pos.Z) < 1e5) then return end -- también descarta NaN
+	if not (math.abs(mira.X) <= 1 and math.abs(mira.Z) <= 1) then return end
+	-- frecuencia
+	local ahora = os.clock()
+	if ahora - st.ultimoPoner < ESPERA_PONER then return end
+	st.ultimoPoner = ahora
+
+	if st.inv[nivel] < 1 then
+		aviso:FireClient(jugador, "No tienes esa freidora")
+		return
+	end
+	local negocio = negocioDe(jugador) -- solo el negocio del propio jugador
+	local piso = negocio and pisoDe(negocio)
+	if not negocio or not piso then return end
+	local local_ = piso.CFrame:PointToObjectSpace(pos)
+	if not dentroDelPiso(piso, local_.X, local_.Z) then
+		aviso:FireClient(jugador, "Ahí no se puede")
+		return
+	end
+	-- solo giro alrededor de Y: se descarta la inclinación y la altura (siempre sobre el piso)
+	if math.abs(mira.X) + math.abs(mira.Z) < 1e-3 then return end
+	local yaw = math.atan2(-mira.X, -mira.Z)
+	local destino = CFrame.new(piso.CFrame * Vector3.new(local_.X, piso.Size.Y / 2, local_.Z)) * CFrame.Angles(0, yaw, 0)
+	if not espacioLibre(negocio, nivel, destino, nil, true) then
+		aviso:FireClient(jugador, "Ahí no cabe")
+		return
+	end
+	local carpeta = carpetaDe(negocio)
+	if #ordenadas(carpeta) >= MAXIMO then
+		aviso:FireClient(jugador, "Cocina llena: guarda una")
+		return
+	end
+	-- cobrar del inventario y armar, sin esperas entre medio; si algo falla, se devuelve
+	local dePrueba = st.inv[nivel] <= st.prueba[nivel] -- primero salen las compradas
+	st.inv[nivel] -= 1
+	if dePrueba then st.prueba[nivel] -= 1 end
+	local ok, puesta = pcall(construir, jugador, carpeta, destino, nivel, nil, dePrueba)
+	if ok then
+		st.vecesPuesta += 1
+		jugador:SetAttribute("VecesPuesta", st.vecesPuesta) -- Objetivos
+		if nivel > st.mejorPuesta then
+			st.mejorPuesta = nivel
+			celebrar(puesta, `¡{Modelos.NOMBRES[nivel]}!`, queGana(nivel))
+		end
 	else
-		sumarBodega(jugador, nivel, 1)
-		actualizar(jugador, carpeta)
+		st.inv[nivel] += 1
+		if dePrueba then st.prueba[nivel] += 1 end
+		warn("Freidoras: no se pudo armar la freidora", puesta)
 	end
+	escribirInventario(jugador, st)
+	actualizarContadores(jugador, carpeta)
 end)
 
-ponerPedido.OnServerEvent:Connect(function(jugador, nivel)
-	if not entero(nivel, Modelos.MAXIMO) or muySeguido(jugador) then return end
-	local negocio = negocioDe(jugador)
-	if not negocio or leerBodega(jugador)[nivel] < 1 then return end
-	if not ponerEnCocina(jugador, negocio, nivel) then return end
-	sumarBodega(jugador, nivel, -1)
-	actualizar(jugador, carpetaDe(negocio))
-end)
-
-guardarPedido.OnServerEvent:Connect(function(jugador, puesto)
-	if not entero(puesto, MAXIMO) or muySeguido(jugador) then return end
+-- guardar desde el libro: llega la posición de la freidora en NivelesFreidoras (orden de
+-- Puesto); guardarEnInventario valida dueño, tutorial y frecuencia
+guardarPedido.OnServerEvent:Connect(function(jugador, indice)
+	if typeof(indice) ~= "number" or indice % 1 ~= 0 or indice < 1 or indice > MAXIMO then return end
 	local negocio = negocioDe(jugador)
 	if not negocio then return end
-	local carpeta = carpetaDe(negocio)
-	if #carpeta:GetChildren() <= 1 then return end -- siempre queda una para freír
-	for _, f in carpeta:GetChildren() do
-		if f:GetAttribute("Puesto") == puesto then
-			aBodega(jugador, f)
-			actualizar(jugador, carpeta)
-			return
+	local f = ordenadas(carpetaDe(negocio))[indice]
+	if f then guardarEnInventario(jugador, f, false) end
+end)
+
+-- guardado (Guardado.legacy.luau): inv = { n1..n5 } y freidoras = { { n = nivel, c = { x, y, z, yaw } } }
+-- con la posición relativa a Piso__base. Los guardados viejos traen "p" (el puesto).
+local function numeroFinito(v)
+	return typeof(v) == "number" and v == v and math.abs(v) < 1e5
+end
+
+-- la posición guardada ya fue válida: se usa tal cual y solo se busca otro hueco si
+-- de verdad está ocupada; si no hay hueco, va al inventario
+local function restaurarUna(jugador, st, negocio, carpeta, piso, nivel, f)
+	local destino
+	local c = f.c
+	if typeof(c) == "table" and numeroFinito(c[1]) and numeroFinito(c[3]) then
+		if dentroDelPiso(piso, c[1], c[3]) then
+			destino = pivoteEn(piso, c[1], c[3], numeroFinito(c[4]) and c[4] or 0)
 		end
-	end
-end)
-
--- devuelve las freidoras guardadas (Guardado.legacy.luau), en su sitio y nivel
-local function restaurar(jugador)
-	local datos = ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador)
-	if not datos or typeof(datos.freidoras) ~= "table" then return end
-	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
-	if not negocio then return end
-	negocio:WaitForChild("Negocio", 10)
-	local carpeta = carpetaDe(negocio)
-	if typeof(datos.guardadas) == "table" then
-		local t = table.create(Modelos.MAXIMO, 0)
-		for nivel in t do t[nivel] = math.clamp(math.floor(tonumber(datos.guardadas[nivel]) or 0), 0, 1e6) end
-		jugador:SetAttribute("FreidorasGuardadas", table.concat(t, ","))
-	end
-	for i, f in datos.freidoras do
-		if i > MAXIMO then break end
+	else
+		-- guardado viejo: el puesto fijo de antes
 		local puesto = math.floor(tonumber(f.p) or 0)
-		local ocupado = false
-		for _, otra in carpeta:GetChildren() do
-			if otra:GetAttribute("Puesto") == puesto then ocupado = true end
+		if PUESTOS_VIEJOS[puesto] then
+			destino = pivoteEn(piso, PUESTOS_VIEJOS[puesto], Z_COCINA, 0)
 		end
-		if not PUESTOS[puesto] or ocupado then puesto = puestoLibre(carpeta) end
-		local destino = puesto and puestoCocina(negocio, puesto)
-		if destino then
-			ponerFreidora(jugador, carpeta, destino, math.clamp(math.floor(tonumber(f.n) or 1), 1, Modelos.MAXIMO), puesto)
+	end
+	if #ordenadas(carpeta) >= MAXIMO then
+		destino = nil -- cocina llena: al inventario
+	elseif not (destino and espacioLibre(negocio, nivel, destino)) then
+		destino = buscarLibre(negocio, nivel)
+	end
+	if destino then
+		construir(jugador, carpeta, destino, nivel)
+	else
+		st.inv[nivel] += 1
+	end
+end
+
+local function restaurarFreidoras(jugador, st, datos)
+	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
+	if negocio then negocio:WaitForChild("Negocio", 10) end
+	local carpeta = negocio and carpetaDe(negocio)
+	local piso = negocio and pisoDe(negocio)
+	for i, f in datos.freidoras do
+		if i > MAX_RESTAURAR or not jugador.Parent then break end
+		if typeof(f) == "table" then
+			local nivel = math.clamp(math.floor(tonumber(f.n) or 1), 1, NIVELES)
+			local antes = carpeta and #carpeta:GetChildren()
+			local ok, err = false, "sin negocio o sin piso"
+			if piso then ok, err = pcall(restaurarUna, jugador, st, negocio, carpeta, piso, nivel, f) end
+			-- si falló sin llegar a ponerla, no se pierde: va al inventario
+			if not ok then
+				warn("Freidoras: no se pudo restaurar una freidora", err)
+				if not carpeta or #carpeta:GetChildren() == antes then st.inv[nivel] += 1 end
+			end
 		end
 	end
 end
-Players.PlayerAdded:Connect(restaurar)
-for _, jugador in Players:GetPlayers() do task.spawn(restaurar, jugador) end
+
+local function restaurar(jugador)
+	local st = estado[jugador]
+	if not st then return end
+	local datos = ServerStorage:WaitForChild("CargarProgreso"):Invoke(jugador)
+	if estado[jugador] ~= st then return end -- salió mientras cargaba
+	if datos and typeof(datos.inv) == "table" then
+		for nivel = 1, NIVELES do
+			local v = datos.inv[nivel]
+			if numeroFinito(v) then st.inv[nivel] = math.clamp(math.floor(v), 0, MAX_INVENTARIO) end
+		end
+	end
+	-- inventario de prueba: SOLO en Studio, solo si lo guardado viene vacío, y no se guarda
+	if RunService:IsStudio() and sumaInventario(st) == 0 then
+		for nivel, n in F.InventarioPrueba do
+			if nivel <= NIVELES then
+				st.inv[nivel] = n
+				st.prueba[nivel] = n
+			end
+		end
+	end
+	if datos and typeof(datos.freidoras) == "table" then
+		local ok, err = pcall(restaurarFreidoras, jugador, st, datos)
+		if not ok then warn("Freidoras: no se pudo restaurar", err) end
+	end
+	if estado[jugador] ~= st then return end
+	escribirInventario(jugador, st)
+	local negocio = negocioDe(jugador)
+	actualizarContadores(jugador, negocio and carpetaDe(negocio) or Instance.new("Folder"))
+	st.mejorPuesta = math.max(1, jugador:GetAttribute("NivelMaxTotal") or 1)
+	st.listo = true
+end
+
+local function alEntrar(jugador)
+	if estado[jugador] then return end
+	local st = estadoNuevo()
+	estado[jugador] = st
+	escribirInventario(jugador, st)
+	jugador:SetAttribute("YaFrio", true) -- prototipo: ya no se fríe a mano, se salta el paso "Freír" del tutorial
+	actualizarContadores(jugador, Instance.new("Folder"))
+	restaurar(jugador)
+end
+Players.PlayerAdded:Connect(alEntrar)
+for _, jugador in Players:GetPlayers() do task.spawn(alEntrar, jugador) end
 
 Players.PlayerRemoving:Connect(function(jugador)
-	ultimo[jugador] = nil
-	ultimoToque[jugador] = nil
+	estado[jugador] = nil
 end)
 
+-- al renacer (Renacer.legacy.luau) vuelve la paila inicial: también se vacía el inventario
+task.spawn(function()
+	ServerStorage:WaitForChild("Renacio").Event:Connect(function(jugador)
+		local st = estado[jugador]
+		if not st then return end
+		for i = 1, NIVELES do st.inv[i], st.prueba[i] = 0, 0 end
+		st.acum = 0
+		st.mejorPuesta = 1
+		escribirInventario(jugador, st)
+		local negocio = negocioDe(jugador)
+		if negocio then actualizarContadores(jugador, carpetaDe(negocio)) end
+	end)
+end)
+
+-- Producción: UN solo bucle para todo el servidor. Cada segundo suma, por jugador, lo que
+-- producen sus freidoras puestas. El acumulador guarda los decimales (0,2 por segundo = 1 cada 5 s).
+local ultimoTick = os.clock()
 while true do
-	task.wait(SEGUNDOS)
-	for _, jugador in Players:GetPlayers() do
+	task.wait(TICK)
+	local ahora = os.clock()
+	local dt = math.min(ahora - ultimoTick, 5) -- si el servidor se atrasó, no regala de más
+	ultimoTick = ahora
+	for jugador, st in estado do
 		local negocio = negocioDe(jugador)
 		local carpeta = negocio and negocio:FindFirstChild("Freidoras")
 		local actuales = jugador:GetAttribute("Bunuelos")
-		if carpeta and actuales then
-			local hechos = 0
+		if carpeta and typeof(actuales) == "number" and st.listo then
+			local tasa = 0
 			for _, f in carpeta:GetChildren() do
-				local p = PRODUCCION[f:GetAttribute("Nivel") or 1] or 0
-				if p > 0 then
-					hechos += p
-					local aceite = f:FindFirstChild("Aceite")
-					local chispas = aceite and aceite:FindFirstChild("Chispas")
-					if chispas then chispas:Emit(4) end -- se nota que está friendo sola
+				local p = f:GetAttribute("PorSegundo")
+				if typeof(p) == "number" and p > 0 then
+					tasa += p
 				end
 			end
-			-- la banda transportadora (Banda.legacy.luau) multiplica lo que fríen solas
-			local banda = jugador:GetAttribute("MultBanda")
-			hechos = math.floor(hechos * multiplicador(jugador) * (typeof(banda) == "number" and banda or 1)
-				* (jugador:GetAttribute("MultEtapa") or 1))
-			if hechos > 0 then
-				jugador:SetAttribute("Bunuelos", actuales + hechos)
+			-- la banda transportadora (Banda.legacy.luau) está en pausa: no se aplica
+			local mult = multiplicador(jugador) * (jugador:GetAttribute("MultEtapa") or 1)
+			jugador:SetAttribute("MultProduccion", mult) -- el numerito del cliente
+			tasa *= mult
+			local enteros
+			st.acum, enteros = Colision.acumular(st.acum, tasa * dt)
+			if enteros > 0 then
+				jugador:SetAttribute("Bunuelos", actuales + enteros)
 			end
 		end
 	end
