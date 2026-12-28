@@ -36,6 +36,9 @@ local ALTO_CABEZA = 1.5 -- studs sobre la raíz: desde aquí sale el rayo y se b
 local ALCANCE_RAYO = 100 -- studs
 local IMAN_RANGO = 1.5 -- studs: pared o máquina más cerca que esto, se pega
 local PASO_AJUSTE = 0.15 -- studs: de a cuánto se separa de una pared hasta que cabe
+local ALINEAR_RANGO = 3 -- studs: cuánto se corre para quedar en línea con otra máquina
+local ALINEAR_VECINA = 2 -- studs: separación máxima para contar a otra máquina como vecina
+local ALINEAR_GIRO = math.rad(12) -- si está casi paralela a otra máquina, queda exacta
 local MAX_REVISIONES = 15 -- por segundo
 local SUAVIZADO = 18 -- más alto = el fantasma sigue más rápido
 local GIRO_FINO = math.rad(5) -- un toque en giro fino
@@ -387,6 +390,77 @@ local function cajaDe(nivel)
 	return c
 end
 
+-- imán entre máquinas: si hay otra freidora al lado, queda en línea con ella (mismo centro o
+-- mismo borde) para poder hacer filas rectas. Primero iguala el giro si va casi paralela;
+-- después se corre a lo largo del lado que comparten. Devuelve la posición y el giro nuevos.
+local function alinearConVecinas(negocio, pos, yaw, cabe)
+	local carpeta = negocio:FindFirstChild("Freidoras")
+	if not carpeta then return pos, yaw end
+	local vecinas = {}
+	for _, f in carpeta:GetChildren() do
+		local nivel = f:GetAttribute("Nivel")
+		if f:IsA("Model") and nivel then
+			local caja = cajaDe(nivel)
+			local cf = f:GetPivot()
+			table.insert(vecinas, { cf = cf, centro = (cf * caja.offset).Position, hx = caja.size.X / 2, hz = caja.size.Z / 2 })
+		end
+	end
+	if #vecinas == 0 then return pos, yaw end
+
+	-- 1) giro: la vecina más cercana (si va casi paralela, adopta su giro exacto)
+	local c0 = (cfCon(pos, yaw) * cajaOffset).Position
+	local cercana, mejorD = nil, math.huge
+	for _, v in vecinas do
+		local d = (Vector3.new(v.centro.X, 0, v.centro.Z) - Vector3.new(c0.X, 0, c0.Z)).Magnitude
+		if d < mejorD then cercana, mejorD = v, d end
+	end
+	local _, yawV = cercana.cf:ToOrientation()
+	local resto = (yaw - yawV + math.pi / 4) % (math.pi / 2) - math.pi / 4 -- diferencia en -45°..45°
+	if math.abs(resto) <= ALINEAR_GIRO and math.abs(resto) > 1e-4 then
+		local nuevoYaw = yaw - resto
+		if cabe(pos, nuevoYaw) or not cabe(pos, yaw) then yaw = nuevoYaw end
+	end
+
+	-- 2) corrimiento a lo largo de cada eje
+	local cf = cfCon(pos, yaw)
+	local ejes = { cf.RightVector, cf.LookVector }
+	local centro = (cf * cajaOffset).Position
+	local mitad = { cajaTam.X / 2, cajaTam.Z / 2 }
+	local mejor = { nil, nil } -- corrimiento elegido por eje
+	for _, v in vecinas do
+		local _, yv = v.cf:ToOrientation()
+		local dif = math.abs((yaw - yv + math.pi / 4) % (math.pi / 2) - math.pi / 4)
+		if dif < 0.03 then -- paralela
+			local delta = v.centro - centro
+			local medio, d = {}, {}
+			for i = 1, 2 do
+				medio[i] = v.hx * math.abs(v.cf.RightVector:Dot(ejes[i])) + v.hz * math.abs(v.cf.LookVector:Dot(ejes[i]))
+				d[i] = delta:Dot(ejes[i])
+			end
+			for i = 1, 2 do
+				local otro = 3 - i
+				-- vecina "al lado" por el otro eje (casi tocándose): se alinea a lo largo de este
+				if math.abs(d[otro]) <= medio[otro] + mitad[otro] + ALINEAR_VECINA then
+					for _, corrimiento in { d[i], d[i] + (medio[i] - mitad[i]), d[i] - (medio[i] - mitad[i]) } do
+						if math.abs(corrimiento) <= ALINEAR_RANGO
+							and (mejor[i] == nil or math.abs(corrimiento) < math.abs(mejor[i])) then
+							mejor[i] = corrimiento
+						end
+					end
+				end
+			end
+		end
+	end
+	local nueva = pos
+	for i = 1, 2 do
+		if mejor[i] and math.abs(mejor[i]) > 1e-3 then
+			local prueba = nueva + ejes[i] * mejor[i]
+			if cabe(prueba, yaw) or not cabe(nueva, yaw) then nueva = prueba end
+		end
+	end
+	return nueva, yaw
+end
+
 local function hayChoque(cf)
 	local suelo = obtenerPiso()
 	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
@@ -500,6 +574,7 @@ local function calcular(raiz)
 			end
 		end
 	end
+	if imanEncendido then pos, yaw = alinearConVecinas(negocio, pos, yaw, cabe) end
 	objetivoCF = cfCon(pos, yaw)
 	if not actualCF then actualCF = objetivoCF end
 	ponerEstado(evaluar(negocio, suelo, objetivoCF))
