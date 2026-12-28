@@ -3,7 +3,8 @@
 --
 -- 1. Panel con las freidoras guardadas (atributo InvFreidoras = "n1,n2,n3,n4,n5").
 -- 2. Modo fantasma: un clon de CatalogoFreidoras[nivel] que sigue hacia donde
---    mira el personaje. Rojo si choca o está fuera del piso, verde si cabe.
+--    mira el personaje. Rojo si choca o está fuera del piso, verde si cabe: se
+--    pintan sus propias piezas (un Highlight no tiñe piezas semitransparentes).
 -- 3. Poner: PonerFreidora:FireServer(nivel, cf). Avisos: AvisoFreidora.
 --    Mover: IniciarMover(nivel) entra directo al modo fantasma. El libro entra
 --    con el BindableEvent ColocacionInputs.EntrarFantasma(nivel).
@@ -34,6 +35,7 @@ local SUAVIZADO = 18 -- más alto = el fantasma sigue más rápido
 local GIRO_FINO = math.rad(5) -- un toque en giro fino
 local GIRO_VEL = math.rad(70) -- grados por segundo al mantener
 local TOQUE_MAX = 0.15 -- menos que esto cuenta como toque, no como mantener
+local FANTASMA_TRANSPARENCIA = 0.25 -- más alto y el rojo/verde casi no se ve
 local ESCALA_DEFECTO = 0.9 -- si el servidor aún no publica el atributo Escala
 local ESPERA = 30 -- segundos esperando lo que crea el servidor
 local NUM_RADIO = 40 -- studs: numeritos de producción solo cerca
@@ -275,7 +277,7 @@ end
 local activo = false
 local nivelActivo = 0
 local fantasma = nil
-local resaltado = nil
+local piezasFantasma = {} -- las piezas visibles del fantasma, las que se pintan
 local conexiones = {} -- todo lo que se conecta al entrar, se desconecta al salir
 local conexionPaso = nil
 local contador = 0 -- cuántas veces se entró (para que un salir viejo no mate uno nuevo)
@@ -355,9 +357,8 @@ local function ponerEstado(nuevo)
 	if estado == nuevo then return end
 	estado = nuevo
 	local libre = nuevo == "libre"
-	if resaltado then
-		resaltado.FillColor = libre and COLOR_LIBRE or COLOR_MAL
-		resaltado.OutlineColor = libre and COLOR_LIBRE or COLOR_MAL
+	for _, p in piezasFantasma do
+		p.Color = libre and COLOR_LIBRE or COLOR_MAL
 	end
 	estadoTexto.Text = libre and "Aquí cabe" or (nuevo == "fuera" and "Fuera del piso" or "Camina a un lugar libre")
 	estadoTexto.TextColor3 = libre and COLOR_LIBRE or COLOR_MAL
@@ -458,6 +459,7 @@ end
 
 -- ===== modo fantasma =====
 local function limpiarFantasma(modelo)
+	table.clear(piezasFantasma)
 	for _, d in modelo:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -465,10 +467,21 @@ local function limpiarFantasma(modelo)
 			d.CanQuery = false
 			d.CanTouch = false
 			d.CastShadow = false
-			d.Transparency = math.max(d.Transparency, 0.45)
+			if d.Transparency < 1 then -- las invisibles se quedan invisibles
+				d.Transparency = FANTASMA_TRANSPARENCIA
+				-- que mande Color: sin material con textura ni textura propia
+				d.Material = Enum.Material.SmoothPlastic
+				d.MaterialVariant = ""
+				if d:IsA("MeshPart") then d.TextureID = "" end
+				if d:IsA("PartOperation") then d.UsePartColor = true end
+				piezasFantasma[#piezasFantasma + 1] = d
+			end
+		elseif d:IsA("SpecialMesh") then
+			d.TextureId = ""
 		elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ProximityPrompt") or d:IsA("Sound")
 			or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail")
-			or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Highlight") then
+			or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Highlight")
+			or d:IsA("SurfaceAppearance") or d:IsA("Decal") then
 			d:Destroy()
 		end
 	end
@@ -483,7 +496,8 @@ local function salir()
 	for _, c in conexiones do c:Disconnect() end
 	table.clear(conexiones)
 	if fantasma then fantasma:Destroy() end
-	fantasma, resaltado = nil, nil
+	fantasma = nil
+	table.clear(piezasFantasma)
 	objetivoCF, actualCF, ultimoPintado = nil, nil, nil
 	dirBoton, dirTecla = 0, 0
 	controles.Visible = false
@@ -593,11 +607,6 @@ local function entrar(nivel, desdeMover)
 	clon:PivotTo(CFrame.new())
 	local caja = cajaDe(nivel)
 	cajaOffset, cajaTam = caja.offset, caja.size
-	resaltado = Instance.new("Highlight")
-	resaltado.FillTransparency = 0.6
-	resaltado.OutlineTransparency = 0.1
-	resaltado.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	resaltado.Parent = clon
 	clon.Parent = workspace.CurrentCamera
 	fantasma = clon
 
