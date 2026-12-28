@@ -94,10 +94,11 @@ local function corto(n)
 end
 
 local listoAntes = false
+local celebraciones = 0 -- mientras dura una, el panel no tapa su letrero
 local function refrescar()
 	local paso = jugador:GetAttribute("PasoInicio")
 	local nombre = jugador:GetAttribute("MisionTexto")
-	panel.Visible = paso == 0 and typeof(nombre) == "string"
+	panel.Visible = celebraciones == 0 and paso == 0 and typeof(nombre) == "string"
 	if not panel.Visible then return end
 	titulo.Text = nombre
 	local valor = jugador:GetAttribute("MisionValor") or 0
@@ -130,3 +131,16 @@ for _, a in { "PasoInicio", "MisionTexto", "MisionValor", "MisionMeta" } do
 	jugador:GetAttributeChangedSignal(a):Connect(refrescar)
 end
 refrescar()
+
+-- la celebración de una freidora nueva (Freidoras.legacy.luau) cerca de mí
+workspace.ChildAdded:Connect(function(parte)
+	if parte.Name ~= "Celebracion" or not parte:IsA("BasePart") then return end
+	local raiz = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart")
+	if not raiz or (parte.Position - raiz.Position).Magnitude > 40 then return end
+	celebraciones += 1
+	refrescar()
+	task.delay(3, function()
+		celebraciones -= 1
+		refrescar()
+	end)
+end)

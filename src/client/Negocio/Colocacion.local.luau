@@ -1,9 +1,13 @@
 -- Colocar freidoras (cliente). Solo dibuja y pide: el servidor valida todo
 -- (nivel, inventario, piso, colisión, frecuencia) y decide el resultado.
 --
--- 1. Panel con las freidoras guardadas (atributo InvFreidoras = "n1,n2,n3,n4,n5").
--- 2. Modo fantasma: un clon de CatalogoFreidoras[nivel] que sigue hacia donde
---    mira el personaje. Rojo si choca o está fuera del piso, verde si cabe.
+-- 1. Las guardadas (atributo InvFreidoras = "n1,n2,n3,n4,n5") se ponen desde el
+--    libro (pestaña Cocina); aquí no hay botón propio.
+-- 2. Modo fantasma: un clon de CatalogoFreidoras[nivel] que va donde apunta la
+--    CÁMARA (centro de la pantalla): mirar abajo lo acerca, mirar lejos lo aleja,
+--    y se apoya sobre el piso o sobre lo sólido que haya (mostrador, vitrina).
+--    Rojo si no cabe, verde si cabe: se pintan sus propias piezas (un Highlight no
+--    tiñe piezas semitransparentes).
 -- 3. Poner: PonerFreidora:FireServer(nivel, cf). Avisos: AvisoFreidora.
 --    Mover: IniciarMover(nivel) entra directo al modo fantasma. El libro entra
 --    con el BindableEvent ColocacionInputs.EntrarFantasma(nivel).
@@ -11,10 +15,11 @@
 --    bucle y un pool de 8 textos).
 --
 -- Rendimiento (celular barato): un solo clon y una sola conexión por frame,
--- que solo existe mientras el modo está activo; la colisión se revisa solo si
--- el fantasma se movió o giró y a lo mucho 15 veces por segundo; sin física.
+-- que solo existe mientras el modo está activo; los rayos y la colisión se calculan
+-- solo si la cámara, el personaje o el giro cambiaron y a lo mucho 15 veces por
+-- segundo; sin física.
 -- La regla de choque es la del servidor (ColisionFreidora, copiado a ReplicatedStorage).
--- Prueba sin servidor: tools/probar_colocacion.luau.
+-- Prueba de la regla (sin Studio): tools/probar_colision.luau.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,13 +32,19 @@ local jugador = Players.LocalPlayer
 
 -- ===== números ajustables =====
 local NIVELES = 5
-local DIST_FRENTE = 8 -- studs al frente del personaje
+local ALTO_CABEZA = 1.5 -- studs sobre la raíz: desde aquí sale el rayo y se busca el apoyo
+local ALCANCE_RAYO = 100 -- studs
 local IMAN_RANGO = 1.5 -- studs: pared o máquina más cerca que esto, se pega
+local PASO_AJUSTE = 0.15 -- studs: de a cuánto se separa de una pared hasta que cabe
+local ALINEAR_RANGO = 3 -- studs: cuánto se corre para quedar en línea con otra máquina
+local ALINEAR_VECINA = 2 -- studs: separación máxima para contar a otra máquina como vecina
+local ALINEAR_GIRO = math.rad(12) -- si está casi paralela a otra máquina, queda exacta
 local MAX_REVISIONES = 15 -- por segundo
 local SUAVIZADO = 18 -- más alto = el fantasma sigue más rápido
 local GIRO_FINO = math.rad(5) -- un toque en giro fino
 local GIRO_VEL = math.rad(70) -- grados por segundo al mantener
 local TOQUE_MAX = 0.15 -- menos que esto cuenta como toque, no como mantener
+local FANTASMA_TRANSPARENCIA = 0.25 -- más alto y el rojo/verde casi no se ve
 local ESCALA_DEFECTO = 0.9 -- si el servidor aún no publica el atributo Escala
 local ESPERA = 30 -- segundos esperando lo que crea el servidor
 local NUM_RADIO = 40 -- studs: numeritos de producción solo cerca
@@ -85,8 +96,8 @@ local function obtenerPiso()
 	return piso
 end
 
--- se definen más abajo; se declaran aquí para que salir/entrar los vean
-local contextoColocar, refrescarPanel
+-- se define más abajo; se declara aquí para que salir/entrar lo vean
+local contextoColocar
 
 -- ===== inventario =====
 local inv = table.create(NIVELES, 0)
@@ -141,40 +152,6 @@ local function nuevoBoton(texto, color, padre)
 	estilo(b, color)
 	b.Parent = padre
 	return b
-end
-
--- inventario: UN botón "Freidoras" a la derecha, en la mitad (lejos del libro, del
--- joystick y del salto); al tocarlo salen los niveles en fila hacia la izquierda
-local panel = Instance.new("Frame")
-panel.Name = "Inventario"
-panel.AnchorPoint = Vector2.new(1, 0.5)
-panel.Position = UDim2.new(1, -10, 0.5, 14)
-panel.Size = UDim2.fromOffset(0, 52)
-panel.AutomaticSize = Enum.AutomaticSize.X
-panel.BackgroundTransparency = 1
-panel.Visible = false
-panel.Parent = gui
-do
-	local l = Instance.new("UIListLayout")
-	l.FillDirection = Enum.FillDirection.Horizontal
-	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	l.Padding = UDim.new(0, 6)
-	l.SortOrder = Enum.SortOrder.LayoutOrder
-	l.Parent = panel
-end
-local btnAbrir = nuevoBoton("Freidoras", CAFE, panel)
-btnAbrir.LayoutOrder = NIVELES + 1
-btnAbrir.Size = UDim2.fromOffset(104, 52)
-btnAbrir.Selectable = true
-local desplegado = false
-local botonesInv = {}
-for n = 1, NIVELES do
-	local b = nuevoBoton("Nivel " .. n, VERDE, panel)
-	b.LayoutOrder = n
-	b.Size = UDim2.fromOffset(64, 52) -- grande para el dedo
-	b.Selectable = true
-	b.Visible = false
-	botonesInv[n] = b
 end
 
 -- controles del modo fantasma (abajo al centro)
@@ -232,10 +209,10 @@ local fila2 = fila(94, { { "Cancelar", Color3.fromHex("B5483E"), 0.4 }, { "Poner
 local btnRotar, btnIzq, btnDer, btnIman = fila1[1], fila1[2], fila1[3], fila1[4]
 local btnCancelar, btnPoner = fila2[1], fila2[2]
 
--- aviso corto (abajo en el centro, sobre los controles)
+-- aviso corto (abajo en el centro, sobre los controles y la pista del tutorial)
 local aviso = Instance.new("TextLabel")
 aviso.AnchorPoint = Vector2.new(0.5, 1)
-aviso.Position = UDim2.new(0.5, 0, 1, -176)
+aviso.Position = UDim2.new(0.5, 0, 1, -212)
 aviso.Size = UDim2.new(0.8, 0, 0, 36)
 aviso.BackgroundTransparency = 1
 aviso.Font = Enum.Font.FredokaOne
@@ -275,7 +252,7 @@ end
 local activo = false
 local nivelActivo = 0
 local fantasma = nil
-local resaltado = nil
+local piezasFantasma = {} -- las piezas visibles del fantasma, las que se pintan
 local conexiones = {} -- todo lo que se conecta al entrar, se desconecta al salir
 local conexionPaso = nil
 local contador = 0 -- cuántas veces se entró (para que un salir viejo no mate uno nuevo)
@@ -288,18 +265,16 @@ local imanEncendido = true
 local dirBoton, dirTecla, inicioBoton = 0, 0, 0
 local sucio = true
 local ultimaRevision = 0
-local ultimoRaw = Vector3.zero
+local ultimaCam, ultimaRaiz = CFrame.identity, Vector3.zero
 local objetivoCF = nil -- donde debe estar (ya validado por el cálculo)
 local actualCF = nil -- donde se dibuja (suavizado)
 local ultimoPintado = nil
-local estado = "mal" -- "libre" | "choca" | "fuera"
+local estado = "mal" -- "libre" | "choca" | "fuera" | "flota"
 local bloqueoHasta = 0 -- contra doble toque en Poner
 
 local paramsRayo = RaycastParams.new() -- imán: solo pega a cosas sólidas
 paramsRayo.FilterType = Enum.RaycastFilterType.Exclude
 paramsRayo.RespectCanCollide = true
-local paramsPiso = RaycastParams.new()
-paramsPiso.FilterType = Enum.RaycastFilterType.Include
 
 local function filtrar()
 	local lista = { fantasma }
@@ -355,29 +330,25 @@ local function ponerEstado(nuevo)
 	if estado == nuevo then return end
 	estado = nuevo
 	local libre = nuevo == "libre"
-	if resaltado then
-		resaltado.FillColor = libre and COLOR_LIBRE or COLOR_MAL
-		resaltado.OutlineColor = libre and COLOR_LIBRE or COLOR_MAL
+	for _, p in piezasFantasma do
+		p.Color = libre and COLOR_LIBRE or COLOR_MAL
 	end
-	estadoTexto.Text = libre and "Aquí cabe" or (nuevo == "fuera" and "Fuera del piso" or "Camina a un lugar libre")
+	estadoTexto.Text = libre and "Aquí cabe"
+		or nuevo == "fuera" and "Fuera del piso"
+		or nuevo == "flota" and "Busca algo firme"
+		or "Mira un lugar libre"
 	estadoTexto.TextColor3 = libre and COLOR_LIBRE or COLOR_MAL
 	btnPoner.BackgroundColor3 = libre and VERDE or GRIS
 	btnPoner.AutoButtonColor = libre
 end
 
 -- ===== cálculo de posición, imán y colisión =====
-local function puntoFrente(raiz)
-	local mira = raiz.CFrame.LookVector
-	mira = Vector3.new(mira.X, 0, mira.Z)
-	mira = mira.Magnitude > 1e-3 and mira.Unit or Vector3.new(0, 0, -1)
-	return raiz.Position + mira * DIST_FRENTE
-end
-
 local function cfCon(pos, yaw)
 	return CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
 end
 
--- pega y alinea a la pared o máquina más cercana (dentro de IMAN_RANGO)
+-- alinea con la pared o máquina más cercana (dentro de IMAN_RANGO). Devuelve el giro, la
+-- dirección hacia ella y cuánto hay de la caja a la superficie; nil si no hay ninguna
 local function imantar(pos, yaw)
 	local cf = cfCon(pos, yaw)
 	local centro = (cf * cajaOffset).Position
@@ -391,7 +362,7 @@ local function imantar(pos, yaw)
 			if gap < mejorGap then mejor, mejorGap, mejorIdx, mejorNormal = r, gap, i, r.Normal end
 		end
 	end
-	if not mejor then return pos, yaw end
+	if not mejor then return nil end
 	-- girar para que ese lado quede paralelo a la superficie
 	local u = Vector3.new(dirs[mejorIdx].X, 0, dirs[mejorIdx].Z).Unit
 	local v = Vector3.new(-mejorNormal.X, 0, -mejorNormal.Z).Unit
@@ -401,9 +372,8 @@ local function imantar(pos, yaw)
 	local centro2 = (cf2 * cajaOffset).Position
 	local dirs2 = { cf2.RightVector, -cf2.RightVector, -cf2.LookVector, cf2.LookVector }
 	local r2 = workspace:Raycast(centro2, dirs2[mejorIdx] * (mitades[mejorIdx] + IMAN_RANGO), paramsRayo)
-	if not r2 then return pos, yaw end
-	local gap2 = r2.Distance - mitades[mejorIdx]
-	return pos + Vector3.new(dirs2[mejorIdx].X, 0, dirs2[mejorIdx].Z).Unit * gap2, yaw2
+	if not r2 then return nil end
+	return yaw2, Vector3.new(dirs2[mejorIdx].X, 0, dirs2[mejorIdx].Z).Unit, r2.Distance - mitades[mejorIdx]
 end
 
 -- cajas de las freidoras puestas, por nivel: la misma medida que hace el servidor
@@ -420,44 +390,201 @@ local function cajaDe(nivel)
 	return c
 end
 
+-- imán entre máquinas: si hay otra freidora al lado, queda en línea con ella (mismo centro o
+-- mismo borde) para poder hacer filas rectas. Primero iguala el giro si va casi paralela;
+-- después se corre a lo largo del lado que comparten. Devuelve la posición y el giro nuevos.
+local function alinearConVecinas(negocio, pos, yaw, cabe)
+	local carpeta = negocio:FindFirstChild("Freidoras")
+	if not carpeta then return pos, yaw end
+	local vecinas = {}
+	for _, f in carpeta:GetChildren() do
+		local nivel = f:GetAttribute("Nivel")
+		if f:IsA("Model") and nivel then
+			local caja = cajaDe(nivel)
+			local cf = f:GetPivot()
+			table.insert(vecinas, { cf = cf, centro = (cf * caja.offset).Position, hx = caja.size.X / 2, hz = caja.size.Z / 2 })
+		end
+	end
+	if #vecinas == 0 then return pos, yaw end
+
+	-- 1) giro: la vecina más cercana (si va casi paralela, adopta su giro exacto)
+	local c0 = (cfCon(pos, yaw) * cajaOffset).Position
+	local cercana, mejorD = nil, math.huge
+	for _, v in vecinas do
+		local d = (Vector3.new(v.centro.X, 0, v.centro.Z) - Vector3.new(c0.X, 0, c0.Z)).Magnitude
+		if d < mejorD then cercana, mejorD = v, d end
+	end
+	local _, yawV = cercana.cf:ToOrientation()
+	local resto = (yaw - yawV + math.pi / 4) % (math.pi / 2) - math.pi / 4 -- diferencia en -45°..45°
+	if math.abs(resto) <= ALINEAR_GIRO and math.abs(resto) > 1e-4 then
+		local nuevoYaw = yaw - resto
+		if cabe(pos, nuevoYaw) or not cabe(pos, yaw) then yaw = nuevoYaw end
+	end
+
+	-- 2) corrimiento a lo largo de cada eje
+	local cf = cfCon(pos, yaw)
+	local ejes = { cf.RightVector, cf.LookVector }
+	local centro = (cf * cajaOffset).Position
+	local mitad = { cajaTam.X / 2, cajaTam.Z / 2 }
+	local mejor = { nil, nil } -- corrimiento elegido por eje
+	for _, v in vecinas do
+		local _, yv = v.cf:ToOrientation()
+		local dif = math.abs((yaw - yv + math.pi / 4) % (math.pi / 2) - math.pi / 4)
+		if dif < 0.03 then -- paralela
+			local delta = v.centro - centro
+			local medio, d = {}, {}
+			for i = 1, 2 do
+				medio[i] = v.hx * math.abs(v.cf.RightVector:Dot(ejes[i])) + v.hz * math.abs(v.cf.LookVector:Dot(ejes[i]))
+				d[i] = delta:Dot(ejes[i])
+			end
+			for i = 1, 2 do
+				local otro = 3 - i
+				-- vecina "al lado" por el otro eje (casi tocándose): se alinea a lo largo de este
+				if math.abs(d[otro]) <= medio[otro] + mitad[otro] + ALINEAR_VECINA then
+					for _, corrimiento in { d[i], d[i] + (medio[i] - mitad[i]), d[i] - (medio[i] - mitad[i]) } do
+						if math.abs(corrimiento) <= ALINEAR_RANGO
+							and (mejor[i] == nil or math.abs(corrimiento) < math.abs(mejor[i])) then
+							mejor[i] = corrimiento
+						end
+					end
+				end
+			end
+		end
+	end
+	local nueva = pos
+	for i = 1, 2 do
+		if mejor[i] and math.abs(mejor[i]) > 1e-3 then
+			local prueba = nueva + ejes[i] * mejor[i]
+			if cabe(prueba, yaw) or not cabe(nueva, yaw) then nueva = prueba end
+		end
+	end
+	return nueva, yaw
+end
+
 local function hayChoque(cf)
 	local suelo = obtenerPiso()
 	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
 	return negocio == nil or Colision.choca(negocio, suelo, cajaDe(nivelActivo), cf, cajaDe, nil, true)
 end
 
-local function calcular(raw)
+-- dónde va el pivote según la cámara: donde el rayo del centro de la pantalla toca el
+-- negocio, entre lo más cerca (pegado al personaje) y el alcance máximo
+local function puntoCamara(negocio, suelo, raiz, yaw)
+	local cam = workspace.CurrentCamera.CFrame
+	local mira = cam.LookVector
+	local cabeza = raiz.Position + Vector3.new(0, ALTO_CABEZA, 0)
+	-- empieza a la altura del personaje: lo que haya entre la cámara y él no cuenta
+	local origen = cam.Position + mira * math.max(0, (cabeza - cam.Position):Dot(mira))
+	local golpe = Colision.rayo(negocio, origen, mira * ALCANCE_RAYO)
+	local punto = golpe and golpe.Position or origen + mira * ALCANCE_RAYO
+	local carpeta = negocio:FindFirstChild("Freidoras")
+	local encima = golpe ~= nil and golpe.Normal.Y > 0.7 and Colision.sirveDeApoyo(golpe.Instance.Name)
+		and not (carpeta and golpe.Instance:IsDescendantOf(carpeta))
+
+	local girada = cfCon(Vector3.zero, yaw)
+	local centro = girada * cajaOffset.Position -- del pivote al centro de la caja
+	local hx, hz = cajaTam.X / 2, cajaTam.Z / 2
+
+	-- pared, costado u otra máquina: se queda pegado por fuera
+	local pared = nil -- normal horizontal de lo que se está mirando, si es una pared
+	if golpe and not encima and golpe.Normal.Y <= 0.7 then
+		local n = Vector3.new(golpe.Normal.X, 0, golpe.Normal.Z)
+		if n.Magnitude > 0.1 then
+			n = n.Unit
+			pared = n
+			local medio = hx * math.abs(n:Dot(girada.RightVector)) + hz * math.abs(n:Dot(girada.LookVector))
+			punto += n * (medio - centro:Dot(n) + 0.05)
+		end
+	end
+
+	-- distancia al personaje, medida sobre el piso
+	local yo = suelo.CFrame:PointToObjectSpace(raiz.Position)
+	local p = suelo.CFrame:PointToObjectSpace(punto)
+	local d = Vector2.new(p.X - yo.X, p.Z - yo.Z)
+	local lejos = d.Magnitude
+	local haciaDonde = d
+	if lejos < 0.1 then
+		local frente = suelo.CFrame:VectorToObjectSpace(mira)
+		haciaDonde = Vector2.new(frente.X, frente.Z)
+	end
+	haciaDonde = haciaDonde.Magnitude > 1e-3 and haciaDonde.Unit or Vector2.new(0, -1)
+	local rel = suelo.CFrame:ToObjectSpace(girada * cajaOffset)
+	local cerca = suelo.CFrame:VectorToObjectSpace(centro)
+	local pegada = Colision.distanciaPegada(haciaDonde.X, haciaDonde.Y, cerca.X, cerca.Z, hx, hz,
+		math.atan2(-rel.RightVector.Z, rel.RightVector.X))
+	local acotada = math.clamp(lejos, pegada, Colision.DIST_MAX)
+	if math.abs(acotada - lejos) > 0.01 then
+		local q = Vector2.new(yo.X, yo.Z) + haciaDonde * acotada
+		punto = suelo.CFrame * Vector3.new(q.X, p.Y, q.Y)
+		encima = false
+		pared = nil -- ya no queda contra ella
+	end
+
+	-- apoyo: la superficie tocada o, si no, lo que haya debajo
+	if not encima then
+		local desde = Vector3.new(punto.X, cabeza.Y, punto.Z)
+		local abajo = Colision.rayo(negocio, desde, Vector3.new(0, -60, 0), true)
+		local y = abajo and abajo.Position.Y or suelo.Position.Y + suelo.Size.Y / 2
+		punto = Vector3.new(punto.X, y, punto.Z)
+	end
+	return punto, pared
+end
+
+local function evaluar(negocio, suelo, cf)
+	local p = suelo.CFrame:PointToObjectSpace(cf.Position)
+	if math.abs(p.X) > suelo.Size.X / 2 or math.abs(p.Z) > suelo.Size.Z / 2 then return "fuera" end
+	if p.Y - suelo.Size.Y / 2 > Colision.ALTO_MAX or not Colision.apoyo(negocio, cf.Position) then return "flota" end
+	return hayChoque(cf) and "choca" or "libre"
+end
+
+local function calcular(raiz)
 	local suelo = obtenerPiso()
-	if not suelo then
+	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
+	if not suelo or not negocio then
 		ponerEstado("fuera")
 		return
 	end
 	filtrar()
-	ultimoRaw = raw
-	-- proyectar al piso del propio negocio
-	paramsPiso.FilterDescendantsInstances = { suelo }
-	local golpe = workspace:Raycast(raw + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), paramsPiso)
-	local y = golpe and golpe.Position.Y or (suelo.Position.Y + suelo.Size.Y / 2)
-	local pos = Vector3.new(raw.X, y, raw.Z)
+	ultimaCam, ultimaRaiz = workspace.CurrentCamera.CFrame, raiz.Position
 	local yaw = yawBase + giro
-	if imanEncendido then pos, yaw = imantar(pos, yaw) end
+	local pos, pared = puntoCamara(negocio, suelo, raiz, yaw)
+	local function cabe(p, y)
+		return evaluar(negocio, suelo, cfCon(p, y)) == "libre"
+	end
+	-- mirando una pared: si algo de abajo sobresale (antepecho de ventana), se separa
+	if pared and evaluar(negocio, suelo, cfCon(pos, yaw)) == "choca" then
+		local d = Colision.primerLibre(0, Colision.EMPUJE_MAX, PASO_AJUSTE, function(d)
+			return cabe(pos + pared * d, yaw)
+		end)
+		if d then pos += pared * d end
+	end
+	if imanEncendido then
+		local yaw2, hacia, gap = imantar(pos, yaw)
+		if yaw2 then
+			-- pegado dejando el mismo margen que la regla le quita a la caja; si ahí no cabe,
+			-- se devuelve hasta donde sí (entre pegado y libre, gana libre)
+			local pegado = gap - REDUCCION
+			local d = Colision.primerLibre(pegado, math.min(pegado, 0) - Colision.EMPUJE_MAX, PASO_AJUSTE, function(d)
+				return cabe(pos + hacia * d, yaw2)
+			end)
+			if d then
+				pos, yaw = pos + hacia * d, yaw2
+			elseif not cabe(pos, yaw) and Colision.apoyo(negocio, pos + hacia * pegado) then
+				pos, yaw = pos + hacia * pegado, yaw2 -- no cabe de ninguna forma: rojo y alineado
+			end
+		end
+	end
+	if imanEncendido then pos, yaw = alinearConVecinas(negocio, pos, yaw, cabe) end
 	objetivoCF = cfCon(pos, yaw)
 	if not actualCF then actualCF = objetivoCF end
-	local local_ = suelo.CFrame:PointToObjectSpace(pos)
-	local dentro = math.abs(local_.X) <= suelo.Size.X / 2 and math.abs(local_.Z) <= suelo.Size.Z / 2
-	if not dentro then
-		ponerEstado("fuera")
-	elseif hayChoque(objetivoCF) then
-		ponerEstado("choca")
-	else
-		ponerEstado("libre")
-	end
+	ponerEstado(evaluar(negocio, suelo, objetivoCF))
 	sucio = false
 	ultimaRevision = os.clock()
 end
 
 -- ===== modo fantasma =====
 local function limpiarFantasma(modelo)
+	table.clear(piezasFantasma)
 	for _, d in modelo:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -465,10 +592,21 @@ local function limpiarFantasma(modelo)
 			d.CanQuery = false
 			d.CanTouch = false
 			d.CastShadow = false
-			d.Transparency = math.max(d.Transparency, 0.45)
+			if d.Transparency < 1 then -- las invisibles se quedan invisibles
+				d.Transparency = FANTASMA_TRANSPARENCIA
+				-- que mande Color: sin material con textura ni textura propia
+				d.Material = Enum.Material.SmoothPlastic
+				d.MaterialVariant = ""
+				if d:IsA("MeshPart") then d.TextureID = "" end
+				if d:IsA("PartOperation") then d.UsePartColor = true end
+				piezasFantasma[#piezasFantasma + 1] = d
+			end
+		elseif d:IsA("SpecialMesh") then
+			d.TextureId = ""
 		elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ProximityPrompt") or d:IsA("Sound")
 			or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail")
-			or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Highlight") then
+			or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Highlight")
+			or d:IsA("SurfaceAppearance") or d:IsA("Decal") then
 			d:Destroy()
 		end
 	end
@@ -483,12 +621,12 @@ local function salir()
 	for _, c in conexiones do c:Disconnect() end
 	table.clear(conexiones)
 	if fantasma then fantasma:Destroy() end
-	fantasma, resaltado = nil, nil
+	fantasma = nil
+	table.clear(piezasFantasma)
 	objetivoCF, actualCF, ultimoPintado = nil, nil, nil
 	dirBoton, dirTecla = 0, 0
 	controles.Visible = false
 	contextoColocar.Enabled = false
-	refrescarPanel()
 	-- un poco después: la misma pulsación que canceló no debe activar un botón ni saltar
 	task.delay(0.2, function()
 		if activo then return end
@@ -509,9 +647,10 @@ local function poner()
 	local raiz = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart")
 	if not raiz then return end
 	if inv[nivelActivo] <= 0 then salir() return end
-	calcular(puntoFrente(raiz)) -- revisar justo ahora, no con lo de hace un rato
+	calcular(raiz) -- revisar justo ahora, no con lo de hace un rato
 	if estado ~= "libre" then
-		mostrarAviso(estado == "fuera" and "Fuera del piso" or "Ahí no cabe", COLOR_MAL)
+		mostrarAviso(estado == "fuera" and "Fuera del piso"
+			or estado == "flota" and "Ponla sobre algo firme" or "Ahí no cabe", COLOR_MAL)
 		return
 	end
 	bloqueoHasta = os.clock() + 0.35 -- un toque = un FireServer
@@ -539,9 +678,13 @@ local function paso(dt)
 		giro += dir * GIRO_VEL * dt
 		sucio = true
 	end
-	local raw = puntoFrente(raiz)
-	if not sucio and (raw - ultimoRaw).Magnitude > 0.05 then sucio = true end
-	if sucio and os.clock() - ultimaRevision >= 1 / MAX_REVISIONES then calcular(raw) end
+	if not sucio then
+		local cam = workspace.CurrentCamera.CFrame
+		sucio = (raiz.Position - ultimaRaiz).Magnitude > 0.05
+			or (cam.Position - ultimaCam.Position).Magnitude > 0.05
+			or cam.LookVector:Dot(ultimaCam.LookVector) < 0.99999
+	end
+	if sucio and os.clock() - ultimaRevision >= 1 / MAX_REVISIONES then calcular(raiz) end
 	if not objetivoCF or not fantasma then return end
 	-- suavizado
 	local alfa = 1 - math.exp(-SUAVIZADO * dt)
@@ -580,7 +723,6 @@ local function entrar(nivel, desdeMover)
 	activo = true
 	porMover = desdeMover == true
 	invAlEnviar = nil
-	desplegado = false
 	GuiService.SelectedObject = nil -- que ButtonA no active además un botón seleccionado
 	nivelActivo = nivel
 	contador += 1
@@ -593,11 +735,6 @@ local function entrar(nivel, desdeMover)
 	clon:PivotTo(CFrame.new())
 	local caja = cajaDe(nivel)
 	cajaOffset, cajaTam = caja.offset, caja.size
-	resaltado = Instance.new("Highlight")
-	resaltado.FillTransparency = 0.6
-	resaltado.OutlineTransparency = 0.1
-	resaltado.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	resaltado.Parent = clon
 	clon.Parent = workspace.CurrentCamera
 	fantasma = clon
 
@@ -611,9 +748,8 @@ local function entrar(nivel, desdeMover)
 	bloqueoHasta = os.clock() + 0.25 -- el toque que abrió el modo no pone nada
 	controles.Visible = true
 	contextoColocar.Enabled = true
-	refrescarPanel()
 	refrescarTextos()
-	calcular(puntoFrente(raiz))
+	calcular(raiz)
 	-- las teclas del fantasma son las mismas que las de los botones de las freidoras
 	ProximityPromptService.Enabled = false
 	ajustarSalto()
@@ -670,21 +806,6 @@ btnRotar.Activated:Connect(girar90)
 btnIman.Activated:Connect(alternarIman)
 btnCancelar.Activated:Connect(salir)
 btnPoner.Activated:Connect(poner)
-for n = 1, NIVELES do
-	botonesInv[n].Activated:Connect(function() entrar(n) end)
-end
-btnAbrir.Activated:Connect(function()
-	desplegado = not desplegado
-	refrescarPanel()
-	if desplegado and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-		for n = 1, NIVELES do
-			if botonesInv[n].Visible then
-				GuiService.SelectedObject = botonesInv[n]
-				break
-			end
-		end
-	end
-end)
 
 -- ===== teclado y control (Input Action System; solo prendido en modo fantasma) =====
 local carpetaInput = Instance.new("Folder")
@@ -733,23 +854,10 @@ UserInputService.TouchTapInWorld:Connect(function(_, procesado)
 	if not procesado and activo then poner() end
 end)
 
--- ===== panel de inventario =====
-function refrescarPanel()
-	local total = 0
-	for n = 1, NIVELES do
-		local cantidad = inv[n]
-		total += cantidad
-		botonesInv[n].Visible = desplegado and cantidad > 0
-		if cantidad > 0 then botonesInv[n].Text = ("Nivel %d\nx%d"):format(n, cantidad) end
-	end
-	btnAbrir.Text = ("Freidoras\n%d"):format(total)
-	panel.Visible = total > 0 and not activo
-end
-
+-- ===== inventario y avisos del servidor =====
 local pendienteMover = nil -- IniciarMover puede llegar antes que el atributo
 jugador:GetAttributeChangedSignal("InvFreidoras"):Connect(function()
 	leerInv()
-	refrescarPanel()
 	if activo and (inv[nivelActivo] <= 0 or (porMover and invAlEnviar and inv[nivelActivo] < invAlEnviar)) then
 		salir() -- ya no quedan de ese nivel, o ya quedó la que se estaba moviendo
 	elseif not activo and pendienteMover and inv[pendienteMover] > 0 then
@@ -758,7 +866,6 @@ jugador:GetAttributeChangedSignal("InvFreidoras"):Connect(function()
 		entrar(nivel, true)
 	end
 end)
-refrescarPanel()
 refrescarTextos()
 
 if avisoRemoto then
