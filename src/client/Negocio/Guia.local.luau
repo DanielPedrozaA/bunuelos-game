@@ -116,6 +116,19 @@ for _, signo in { -1, 1 } do -- las dos rayas de la punta (mira a la derecha)
 	punta.Parent = raya
 end
 
+-- pantalla baja (celular): la flecha va más adentro y más abajo, para no tapar el turbo
+-- ni el libro, ni meterse en el joystick o el salto
+local function pantallaBaja()
+	return workspace.CurrentCamera.ViewportSize.Y < 500
+end
+
+-- en celular los botones de colocar llegan hasta donde va la flecha: se esconde
+local function colocando()
+	local colocacion = flechaGui.Parent:FindFirstChild("Colocacion")
+	local controles = colocacion and colocacion:FindFirstChild("Controles")
+	return pantallaBaja() and controles ~= nil and controles.Visible
+end
+
 local function libroAbierto()
 	local libro = flechaGui.Parent:FindFirstChild("Libro")
 	local fondo = libro and libro:FindFirstChild("Fondo")
@@ -148,14 +161,18 @@ RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	if t >= proximaRevision then -- 10 veces por segundo alcanza
 		proximaRevision = t + 0.1
-		lado = not libroAbierto() and ladoDe(cartel.Adornee.Position) or nil
+		lado = not libroAbierto() and not colocando() and ladoDe(cartel.Adornee.Position) or nil
 		flechaGui.Enabled = lado ~= nil
 		if lado then flecha.Rotation = lado < 0 and 180 or 0 end
 	end
 	if lado then
 		local salto = GuiService.ReducedMotionEnabled and 0 or math.abs(math.sin(t * 4)) * 12
 		-- a media altura: lejos del pulgar que camina y del botón de saltar
-		flecha.Position = UDim2.new(lado < 0 and 0 or 1, -lado * (62 - salto), 0.42, 0)
+		local margen, alto = 62, 0.42
+		if pantallaBaja() then
+			margen, alto = lado < 0 and 150 or 216, 0.6 -- pasa el libro (izq.) o el turbo (der.)
+		end
+		flecha.Position = UDim2.new(lado < 0 and 0 or 1, -lado * (margen - salto), alto, 0)
 	end
 	cartel.StudsOffsetWorldSpace = Vector3.new(0, 4.5 + math.abs(math.sin(t * 4)) * 1.2, 0)
 	if beam and a0 and a0.Parent then
