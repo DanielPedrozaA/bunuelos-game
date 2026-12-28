@@ -16,14 +16,16 @@ local Players = game and game:GetService("Players")
 
 local C = {}
 
--- huellas en metros del modelo de Blender: x0, x1, y0, y1 (piso de 16 x 11 m, 3 studs por metro)
+-- huellas en metros del modelo de Blender: x0, x1, y0, y1 (piso de 16 x 18 m, 3 studs por metro)
 local MUEBLES = {
 	-- mesas con sus sillas (fila del frente)
 	{ 1.02, 2.98, 1.1, 1.9 }, { 4.62, 6.58, 1.1, 1.9 }, { 6.42, 8.38, 1.1, 1.9 }, { 11.62, 13.58, 1.1, 1.9 },
 	-- mesas de madera y poltronas
 	{ 1.42, 3.38, 3.4, 4.2 }, { 4.22, 6.18, 3.4, 4.2 }, { 8.85, 10.65, 2.35, 4.45 },
 	-- cocina: hornos, escabiladeros, neveras, estante de pan
-	{ 8.2, 11.0, 9.82, 10.75 }, { 11.6, 13.19, 9.6, 10.34 }, { 0.45, 2.0, 9.99, 10.75 }, { 15.3, 15.75, 9.0, 10.6 },
+	{ 8.2, 11.0, 16.82, 17.75 }, { 11.6, 13.19, 16.6, 17.34 }, { 0.45, 2.0, 16.99, 17.75 }, { 15.3, 15.75, 16.0, 17.6 },
+	-- cocina: mesa de trabajo y costales de harina
+	{ 3.6, 6.6, 16.9, 17.6 }, { 2.4, 3.5, 17.1, 17.7 },
 	-- columnas
 	{ 3.9, 4.08, 6.3, 6.48 }, { 7.2, 7.38, 6.3, 6.48 }, { 13.6, 13.78, 6.3, 6.48 },
 }
@@ -129,7 +131,7 @@ end
 function C.chocaMuebles(x, z, hx, hz, yaw, signoX, signoZ)
 	for _, m in MUEBLES do
 		local mx = signoX * ((m[1] + m[2]) / 2 - 8) * 3
-		local mz = signoZ * ((m[3] + m[4]) / 2 - 5.5) * 3
+		local mz = signoZ * ((m[3] + m[4]) / 2 - 9) * 3
 		if C.seSolapan(x, z, hx, hz, yaw, mx, mz, (m[2] - m[1]) * 1.5, (m[4] - m[3]) * 1.5, 0) then
 			return true
 		end
