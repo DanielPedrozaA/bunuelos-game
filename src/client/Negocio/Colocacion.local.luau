@@ -3,9 +3,11 @@
 --
 -- 1. Las guardadas (atributo InvFreidoras = "n1,n2,n3,n4,n5") se ponen desde el
 --    libro (pestaña Cocina); aquí no hay botón propio.
--- 2. Modo fantasma: un clon de CatalogoFreidoras[nivel] que sigue hacia donde
---    mira el personaje. Rojo si choca o está fuera del piso, verde si cabe: se
---    pintan sus propias piezas (un Highlight no tiñe piezas semitransparentes).
+-- 2. Modo fantasma: un clon de CatalogoFreidoras[nivel] que va donde apunta la
+--    CÁMARA (centro de la pantalla): mirar abajo lo acerca, mirar lejos lo aleja,
+--    y se apoya sobre el piso o sobre lo sólido que haya (mostrador, vitrina).
+--    Rojo si no cabe, verde si cabe: se pintan sus propias piezas (un Highlight no
+--    tiñe piezas semitransparentes).
 -- 3. Poner: PonerFreidora:FireServer(nivel, cf). Avisos: AvisoFreidora.
 --    Mover: IniciarMover(nivel) entra directo al modo fantasma. El libro entra
 --    con el BindableEvent ColocacionInputs.EntrarFantasma(nivel).
@@ -13,10 +15,11 @@
 --    bucle y un pool de 8 textos).
 --
 -- Rendimiento (celular barato): un solo clon y una sola conexión por frame,
--- que solo existe mientras el modo está activo; la colisión se revisa solo si
--- el fantasma se movió o giró y a lo mucho 15 veces por segundo; sin física.
+-- que solo existe mientras el modo está activo; los rayos y la colisión se calculan
+-- solo si la cámara, el personaje o el giro cambiaron y a lo mucho 15 veces por
+-- segundo; sin física.
 -- La regla de choque es la del servidor (ColisionFreidora, copiado a ReplicatedStorage).
--- Prueba sin servidor: tools/probar_colocacion.luau.
+-- Prueba de la regla (sin Studio): tools/probar_colision.luau.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,7 +32,8 @@ local jugador = Players.LocalPlayer
 
 -- ===== números ajustables =====
 local NIVELES = 5
-local DIST_FRENTE = 8 -- studs al frente del personaje
+local ALTO_CABEZA = 1.5 -- studs sobre la raíz: desde aquí sale el rayo y se busca el apoyo
+local ALCANCE_RAYO = 100 -- studs
 local IMAN_RANGO = 1.5 -- studs: pared o máquina más cerca que esto, se pega
 local MAX_REVISIONES = 15 -- por segundo
 local SUAVIZADO = 18 -- más alto = el fantasma sigue más rápido
@@ -257,18 +261,16 @@ local imanEncendido = true
 local dirBoton, dirTecla, inicioBoton = 0, 0, 0
 local sucio = true
 local ultimaRevision = 0
-local ultimoRaw = Vector3.zero
+local ultimaCam, ultimaRaiz = CFrame.identity, Vector3.zero
 local objetivoCF = nil -- donde debe estar (ya validado por el cálculo)
 local actualCF = nil -- donde se dibuja (suavizado)
 local ultimoPintado = nil
-local estado = "mal" -- "libre" | "choca" | "fuera"
+local estado = "mal" -- "libre" | "choca" | "fuera" | "flota"
 local bloqueoHasta = 0 -- contra doble toque en Poner
 
 local paramsRayo = RaycastParams.new() -- imán: solo pega a cosas sólidas
 paramsRayo.FilterType = Enum.RaycastFilterType.Exclude
 paramsRayo.RespectCanCollide = true
-local paramsPiso = RaycastParams.new()
-paramsPiso.FilterType = Enum.RaycastFilterType.Include
 
 local function filtrar()
 	local lista = { fantasma }
@@ -327,20 +329,16 @@ local function ponerEstado(nuevo)
 	for _, p in piezasFantasma do
 		p.Color = libre and COLOR_LIBRE or COLOR_MAL
 	end
-	estadoTexto.Text = libre and "Aquí cabe" or (nuevo == "fuera" and "Fuera del piso" or "Camina a un lugar libre")
+	estadoTexto.Text = libre and "Aquí cabe"
+		or nuevo == "fuera" and "Fuera del piso"
+		or nuevo == "flota" and "Busca algo firme"
+		or "Mira un lugar libre"
 	estadoTexto.TextColor3 = libre and COLOR_LIBRE or COLOR_MAL
 	btnPoner.BackgroundColor3 = libre and VERDE or GRIS
 	btnPoner.AutoButtonColor = libre
 end
 
 -- ===== cálculo de posición, imán y colisión =====
-local function puntoFrente(raiz)
-	local mira = raiz.CFrame.LookVector
-	mira = Vector3.new(mira.X, 0, mira.Z)
-	mira = mira.Magnitude > 1e-3 and mira.Unit or Vector3.new(0, 0, -1)
-	return raiz.Position + mira * DIST_FRENTE
-end
-
 local function cfCon(pos, yaw)
 	return CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
 end
@@ -394,27 +392,90 @@ local function hayChoque(cf)
 	return negocio == nil or Colision.choca(negocio, suelo, cajaDe(nivelActivo), cf, cajaDe, nil, true)
 end
 
-local function calcular(raw)
+-- dónde va el pivote según la cámara: donde el rayo del centro de la pantalla toca el
+-- negocio, entre lo más cerca (pegado al personaje) y el alcance máximo
+local function puntoCamara(negocio, suelo, raiz, yaw)
+	local cam = workspace.CurrentCamera.CFrame
+	local mira = cam.LookVector
+	local cabeza = raiz.Position + Vector3.new(0, ALTO_CABEZA, 0)
+	-- empieza a la altura del personaje: lo que haya entre la cámara y él no cuenta
+	local origen = cam.Position + mira * math.max(0, (cabeza - cam.Position):Dot(mira))
+	local golpe = Colision.rayo(negocio, origen, mira * ALCANCE_RAYO)
+	local punto = golpe and golpe.Position or origen + mira * ALCANCE_RAYO
+	local carpeta = negocio:FindFirstChild("Freidoras")
+	local encima = golpe ~= nil and golpe.Normal.Y > 0.7 and Colision.sirveDeApoyo(golpe.Instance.Name)
+		and not (carpeta and golpe.Instance:IsDescendantOf(carpeta))
+
+	local girada = cfCon(Vector3.zero, yaw)
+	local centro = girada * cajaOffset.Position -- del pivote al centro de la caja
+	local hx, hz = cajaTam.X / 2, cajaTam.Z / 2
+
+	-- pared, costado u otra máquina: se queda pegado por fuera
+	if golpe and not encima and golpe.Normal.Y <= 0.7 then
+		local n = Vector3.new(golpe.Normal.X, 0, golpe.Normal.Z)
+		if n.Magnitude > 0.1 then
+			n = n.Unit
+			local medio = hx * math.abs(n:Dot(girada.RightVector)) + hz * math.abs(n:Dot(girada.LookVector))
+			punto += n * (medio - centro:Dot(n) + 0.05)
+		end
+	end
+
+	-- distancia al personaje, medida sobre el piso
+	local yo = suelo.CFrame:PointToObjectSpace(raiz.Position)
+	local p = suelo.CFrame:PointToObjectSpace(punto)
+	local d = Vector2.new(p.X - yo.X, p.Z - yo.Z)
+	local lejos = d.Magnitude
+	local haciaDonde = d
+	if lejos < 0.1 then
+		local frente = suelo.CFrame:VectorToObjectSpace(mira)
+		haciaDonde = Vector2.new(frente.X, frente.Z)
+	end
+	haciaDonde = haciaDonde.Magnitude > 1e-3 and haciaDonde.Unit or Vector2.new(0, -1)
+	local rel = suelo.CFrame:ToObjectSpace(girada * cajaOffset)
+	local cerca = suelo.CFrame:VectorToObjectSpace(centro)
+	local pegada = Colision.distanciaPegada(haciaDonde.X, haciaDonde.Y, cerca.X, cerca.Z, hx, hz,
+		math.atan2(-rel.RightVector.Z, rel.RightVector.X))
+	local acotada = math.clamp(lejos, pegada, Colision.DIST_MAX)
+	if math.abs(acotada - lejos) > 0.01 then
+		local q = Vector2.new(yo.X, yo.Z) + haciaDonde * acotada
+		punto = suelo.CFrame * Vector3.new(q.X, p.Y, q.Y)
+		encima = false
+	end
+
+	-- apoyo: la superficie tocada o, si no, lo que haya debajo
+	if not encima then
+		local desde = Vector3.new(punto.X, cabeza.Y, punto.Z)
+		local abajo = Colision.rayo(negocio, desde, Vector3.new(0, -60, 0), true)
+		local y = abajo and abajo.Position.Y or suelo.Position.Y + suelo.Size.Y / 2
+		punto = Vector3.new(punto.X, y, punto.Z)
+	end
+	return punto
+end
+
+local function calcular(raiz)
 	local suelo = obtenerPiso()
-	if not suelo then
+	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
+	if not suelo or not negocio then
 		ponerEstado("fuera")
 		return
 	end
 	filtrar()
-	ultimoRaw = raw
-	-- proyectar al piso del propio negocio
-	paramsPiso.FilterDescendantsInstances = { suelo }
-	local golpe = workspace:Raycast(raw + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), paramsPiso)
-	local y = golpe and golpe.Position.Y or (suelo.Position.Y + suelo.Size.Y / 2)
-	local pos = Vector3.new(raw.X, y, raw.Z)
+	ultimaCam, ultimaRaiz = workspace.CurrentCamera.CFrame, raiz.Position
 	local yaw = yawBase + giro
-	if imanEncendido then pos, yaw = imantar(pos, yaw) end
+	local pos = puntoCamara(negocio, suelo, raiz, yaw)
+	if imanEncendido then
+		local pos2, yaw2 = imantar(pos, yaw)
+		-- el imán no lo saca de su apoyo
+		if Colision.apoyo(negocio, pos2) then pos, yaw = pos2, yaw2 end
+	end
 	objetivoCF = cfCon(pos, yaw)
 	if not actualCF then actualCF = objetivoCF end
 	local local_ = suelo.CFrame:PointToObjectSpace(pos)
 	local dentro = math.abs(local_.X) <= suelo.Size.X / 2 and math.abs(local_.Z) <= suelo.Size.Z / 2
 	if not dentro then
 		ponerEstado("fuera")
+	elseif local_.Y - suelo.Size.Y / 2 > Colision.ALTO_MAX or not Colision.apoyo(negocio, pos) then
+		ponerEstado("flota")
 	elseif hayChoque(objetivoCF) then
 		ponerEstado("choca")
 	else
@@ -489,9 +550,10 @@ local function poner()
 	local raiz = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart")
 	if not raiz then return end
 	if inv[nivelActivo] <= 0 then salir() return end
-	calcular(puntoFrente(raiz)) -- revisar justo ahora, no con lo de hace un rato
+	calcular(raiz) -- revisar justo ahora, no con lo de hace un rato
 	if estado ~= "libre" then
-		mostrarAviso(estado == "fuera" and "Fuera del piso" or "Ahí no cabe", COLOR_MAL)
+		mostrarAviso(estado == "fuera" and "Fuera del piso"
+			or estado == "flota" and "Ponla sobre algo firme" or "Ahí no cabe", COLOR_MAL)
 		return
 	end
 	bloqueoHasta = os.clock() + 0.35 -- un toque = un FireServer
@@ -519,9 +581,13 @@ local function paso(dt)
 		giro += dir * GIRO_VEL * dt
 		sucio = true
 	end
-	local raw = puntoFrente(raiz)
-	if not sucio and (raw - ultimoRaw).Magnitude > 0.05 then sucio = true end
-	if sucio and os.clock() - ultimaRevision >= 1 / MAX_REVISIONES then calcular(raw) end
+	if not sucio then
+		local cam = workspace.CurrentCamera.CFrame
+		sucio = (raiz.Position - ultimaRaiz).Magnitude > 0.05
+			or (cam.Position - ultimaCam.Position).Magnitude > 0.05
+			or cam.LookVector:Dot(ultimaCam.LookVector) < 0.99999
+	end
+	if sucio and os.clock() - ultimaRevision >= 1 / MAX_REVISIONES then calcular(raiz) end
 	if not objetivoCF or not fantasma then return end
 	-- suavizado
 	local alfa = 1 - math.exp(-SUAVIZADO * dt)
@@ -586,7 +652,7 @@ local function entrar(nivel, desdeMover)
 	controles.Visible = true
 	contextoColocar.Enabled = true
 	refrescarTextos()
-	calcular(puntoFrente(raiz))
+	calcular(raiz)
 	-- las teclas del fantasma son las mismas que las de los botones de las freidoras
 	ProximityPromptService.Enabled = false
 	ajustarSalto()
