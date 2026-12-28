@@ -15,22 +15,24 @@ local generadorParqueadero = script.Parent:WaitForChild("Parqueadero")
 local Parqueadero = require(generadorParqueadero)
 
 local COLORES = {
-	Pared = "E9E7E2", Oscuro = "33302F", Madera = "6B432E", Mesa = "4A2E22",
-	Amarillo = "D9A441", Piso = "D8CDBB", Piedra = "8B867D", Verde = "5E8C35",
-	Seto = "C9BE3A", Metal = "B9BDC1", Vidrio = "BFE3EA", Insignia = "F2B632",
-	Techo = "D9D5CF", Lampara = "FFF1C9", Pantalla = "F4E7A8", Bunuelo = "C9711F",
-	Bandeja = "CDD0D3", Anden = "B0705A",
+	Pared = "F6E7C8", Zocalo = "B8372B", Oscuro = "3A2E28", Madera = "9A6234", Mesa = "6A3F22",
+	Amarillo = "F2B632", Piso = "EAD9B2", Baldosa = "E5AE45", BaldosaB = "E3C27A",
+	Piedra = "8B867D", Verde = "5E8C35", Seto = "7FA33B", Metal = "B9BDC1", Vidrio = "BFE3EA",
+	Insignia = "F2B632", Techo = "E8DCC0", Lampara = "FFF1C9", Pantalla = "F4E7A8",
+	Bunuelo = "C9711F", Pan = "E0A653", Bandeja = "CDD0D3", Anden = "B0705A",
+	Toldo = "B8372B", ToldoCrema = "F6E7C8", Harina = "F1E6CF", Foto = "D8BE8C", Retrato = "6B4A2F",
 }
 local MATERIALES = {
 	Madera = Enum.Material.Wood, Mesa = Enum.Material.Wood, Metal = Enum.Material.Metal,
 	Piedra = Enum.Material.Slate, Vidrio = Enum.Material.Glass,
 	Lampara = Enum.Material.Neon, Anden = Enum.Material.Brick,
+	Toldo = Enum.Material.Fabric, ToldoCrema = Enum.Material.Fabric, Harina = Enum.Material.Fabric,
 }
 -- color principal de cada negocio (letrero, sillas rojas, neveras...)
 local TEMAS = { "C4252C", "1F6FB2", "2E8B57", "7B3FA0", "E0641E", "D63384" }
 
 -- solo estas piezas chocan; las agrupadas (sillas, marcos...) bloquearian el paso
-local SOLIDOS = { "^Piso__", "^Pared__", "^Piedra__", "^Techo__", "^Vidrio__",
+local SOLIDOS = { "^Piso__", "^Pared__", "^Zocalo__", "^Piedra__", "^Techo__", "^Vidrio__",
 	"^Anden__", "^Madera__mostrador", "^Madera__base_vitrina" }
 
 local function esSolido(nombre)
@@ -190,7 +192,7 @@ local function crearNegocio(jugador)
 
 	local piso = buscar(m, "Piso__base")
 	assert(piso, "No encuentro Piso__base dentro de ServerStorage.Negocio")
-	m:ScaleTo(m:GetScale() * ANCHO_PISO / math.max(piso.Size.X, piso.Size.Z))
+	m:ScaleTo(m:GetScale() * ANCHO_PISO / piso.Size.X) -- el local es más largo que ancho: se mide por el ancho
 
 	pintar(m, TEMAS[(n - 1) % #TEMAS + 1])
 	ponerNombre(m, "Buñuelos de " .. jugador.DisplayName)
@@ -218,7 +220,7 @@ local function crearNegocio(jugador)
 		personaje:WaitForChild("HumanoidRootPart")
 		task.wait(0.2)
 		-- en el pasillo entre la vitrina y las freidoras, mirando a lo largo de la cocina
-		local donde = piso.CFrame * CFrame.new(-10, piso.Size.Y / 2 + 3, 8.4)
+		local donde = piso.CFrame * CFrame.new(-10, piso.Size.Y / 2 + 3, -1)
 		personaje:PivotTo(CFrame.lookAt(donde.Position, (donde * CFrame.new(5, 0, 0)).Position))
 	end
 	jugador.CharacterAdded:Connect(alFrente)

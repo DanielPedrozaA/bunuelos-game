@@ -9,6 +9,7 @@
 -- El servidor decide cuánto compran y cuánto pagan.
 local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
+local PhysicsService = game:GetService("PhysicsService")
 local ServerStorage = game:GetService("ServerStorage")
 local Debris = game:GetService("Debris")
 local Atuendos = require(script.Parent:WaitForChild("Atuendos"))
@@ -35,6 +36,18 @@ local NOMBRES = {
 	"Doña Rosa", "Don Jaime", "Doña Gloria", "Don Chucho", "La seño Marta",
 	"El profe Ramiro", "Doña Carmen", "Don Efraín", "La vecina Luz", "Don Álvaro",
 }
+
+-- los clientes no chocan entre sí (se trababan en las puertas); sí con el local y los jugadores
+local GRUPO_CLIENTES = "Clientes"
+pcall(function()
+	PhysicsService:RegisterCollisionGroup(GRUPO_CLIENTES)
+	PhysicsService:CollisionGroupSetCollidable(GRUPO_CLIENTES, GRUPO_CLIENTES, false)
+end)
+local function agruparCliente(cuerpo)
+	for _, parte in cuerpo:GetDescendants() do
+		if parte:IsA("BasePart") then parte.CollisionGroup = GRUPO_CLIENTES end
+	end
+end
 
 local pagarEnCaja = ServerStorage:WaitForChild("PagarEnCaja") -- Caja.legacy.luau
 local amigosDe = {} -- jugador -> lista de { id, nombre }
@@ -87,28 +100,54 @@ local function crearCuerpo(jugador)
 	return nil
 end
 
+-- camina por el camino calculado sin frenar en cada punto (llega "cerca" y sigue) y, si se
+-- atasca (puerta, otro cliente), salta y recalcula el camino desde donde está
+local RADIO_PUNTO = 2      -- a esta distancia de un punto ya sigue con el próximo
+local MAX_REINTENTOS = 2
+
+local function planoDist(a, b)
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
 local function caminar(humano, raiz, destino, hasta)
-	local camino = PathfindingService:CreatePath({ AgentRadius = 1.5, AgentHeight = 5, AgentCanJump = true })
-	local ok = pcall(camino.ComputeAsync, camino, raiz.Position, destino)
-	local puntos
-	if ok and camino.Status == Enum.PathStatus.Success then
-		puntos = camino:GetWaypoints()
-	else
-		puntos = { { Position = destino, Action = Enum.PathWaypointAction.Walk } }
-	end
-	for _, punto in puntos do
-		if os.clock() > hasta or not humano.Parent then return false end
-		if punto.Action == Enum.PathWaypointAction.Jump then humano.Jump = true end
-		humano:MoveTo(punto.Position)
-		local llego = false
-		local conexion = humano.MoveToFinished:Connect(function() llego = true end)
-		local inicio = os.clock()
-		while not llego and os.clock() - inicio < 4 and os.clock() <= hasta do
-			task.wait(0.1)
+	for _ = 0, MAX_REINTENTOS do
+		local camino = PathfindingService:CreatePath({ AgentRadius = 1.5, AgentHeight = 5, AgentCanJump = true })
+		local ok = pcall(camino.ComputeAsync, camino, raiz.Position, destino)
+		local puntos
+		if ok and camino.Status == Enum.PathStatus.Success then
+			puntos = camino:GetWaypoints()
+		else
+			puntos = { { Position = destino, Action = Enum.PathWaypointAction.Walk } }
 		end
-		conexion:Disconnect()
+		local atascado = false
+		for i, punto in puntos do
+			if i == 1 and #puntos > 1 then continue end -- el primero es donde ya está
+			if punto.Action == Enum.PathWaypointAction.Jump then humano.Jump = true end
+			humano:MoveTo(punto.Position)
+			local ultimo, desde = raiz.Position, os.clock()
+			local sinAvance = 0
+			local radio = i == #puntos and 1.2 or RADIO_PUNTO
+			while humano.Parent and os.clock() <= hasta do
+				if planoDist(raiz.Position, punto.Position) <= radio then break end
+				task.wait(0.1)
+				if os.clock() - desde >= 0.5 then
+					if (raiz.Position - ultimo).Magnitude < 0.4 then
+						sinAvance += os.clock() - desde
+						humano.Jump = true -- a veces basta un saltico
+						if sinAvance >= 1.2 then atascado = true break end
+					else
+						sinAvance = 0
+					end
+					ultimo, desde = raiz.Position, os.clock()
+					humano:MoveTo(punto.Position) -- por si el MoveTo caducó (8 s)
+				end
+			end
+			if atascado or not humano.Parent or os.clock() > hasta then break end
+		end
+		if not atascado then break end
+		task.wait(0.2) -- se suelta de lo que lo atoraba y calcula otro camino
 	end
-	return (raiz.Position - destino).Magnitude < 8
+	return humano.Parent ~= nil and (raiz.Position - destino).Magnitude < 8
 end
 
 -- "+30" que sube encima de la cabeza
@@ -376,6 +415,7 @@ local function traerCliente(jugador)
 	carpeta.Name = "Clientes"
 	carpeta.Parent = negocio
 	cuerpo.Parent = carpeta
+	agruparCliente(cuerpo)
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 
 	-- cuánto pide: más freidoras y mejores, clientes con más hambre (ver docs/progreso.md)
