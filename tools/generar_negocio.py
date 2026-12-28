@@ -107,7 +107,7 @@ def window(axis,pos,u0,u1,z0,z1,glass=True):
 
 front=[(1.0,3.3,F,3.2),(4.6,7.9,F+0.55,3.2),(11.8,14.4,F+0.55,3.2)]
 wall('frente','X',0,0,W,front)
-window('X',0,1.0,1.6,F,3.2); window('X',0,2.7,3.3,F,3.2)
+window('X',0,1.0,3.3,2.75,3.2)  # puerta libre: solo vidrio arriba (el paso mide 2,3 m = 7 studs)
 box('Madera__marcopuerta',1.0,3.3,0.05,0.19,3.14,3.22)
 for o in front[1:]:
     window('X',0,o[0],o[1],o[2],o[3])
@@ -116,7 +116,7 @@ for o in front[1:]:
 side=[(1.4,4.4,F,3.4),(6.2,8.8,F+0.5,3.4),(11.5,14.0,F+0.9,3.4)]
 wall('derecha','Y',W-T,T,D,side)
 window('Y',W-T,6.2,8.8,F+0.5,3.4)
-window('Y',W-T,1.4,2.3,F,3.4); window('Y',W-T,3.5,4.4,F,3.4)
+window('Y',W-T,1.4,4.4,2.85,3.4)  # puerta libre: solo vidrio arriba (3 m = 9 studs)
 window('Y',W-T,11.5,14.0,F+0.9,3.4)
 box('Madera__marcoentrada',W-T+0.05,W-T+0.19,1.4,4.4,3.0,3.08)
 # fondo: ventana sobre la mesa de trabajo
