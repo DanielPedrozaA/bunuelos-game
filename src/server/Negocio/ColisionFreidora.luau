@@ -30,7 +30,7 @@ local MUEBLES = {
 	{ 3.9, 4.08, 6.3, 6.48 }, { 7.2, 7.38, 6.3, 6.48 }, { 13.6, 13.78, 6.3, 6.48 },
 }
 -- donde aparece el jugador (CopiasNegocio.legacy.luau), en studs sobre Piso__base
-local APARICION = { x = -10, z = 8.4, mitad = 1.2 }
+local APARICION = { x = -10, z = -1, mitad = 1.2 }
 local MITAD_PERSONA = 1.2
 
 C.DIST_MIN = 3 -- studs del personaje al pivote: lo más cerca que va el fantasma
@@ -164,13 +164,13 @@ local function enPiso(piso, caja, pivote)
 	return rel.X, rel.Z, caja.size.X / 2, caja.size.Z / 2, math.atan2(-derecha.Z, derecha.X)
 end
 
--- la vitrina está en x = +2,4 m y z = +1,95 m del centro en Blender: con eso se sabe
+-- la vitrina está en x = +2,4 m y z = -1,55 m del centro en Blender: con eso se sabe
 -- cómo quedó girado el import (sin ella: el giro de siempre)
 local function signos(negocio, piso)
 	local ref = negocio:FindFirstChild("Madera__base_vitrina", true)
 	if not ref then return -1, 1 end
 	local p = piso.CFrame:PointToObjectSpace(ref.Position)
-	return p.X > 0 and 1 or -1, p.Z < 0 and -1 or 1
+	return p.X > 0 and 1 or -1, p.Z < 0 and 1 or -1
 end
 
 local function estorba(negocio, parte)

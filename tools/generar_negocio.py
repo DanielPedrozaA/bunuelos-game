@@ -36,7 +36,7 @@ S=3.0  # studs por metro
 
 # Paleta limitada: crema, amarillo cálido, rojo panadería y madera tostada.
 COL={'Pared':'F6E7C8','Zocalo':'B8372B','Acento':'C4252C','Oscuro':'3A2E28','Madera':'9A6234','Mesa':'6A3F22',
-'Amarillo':'F2B632','Piso':'EAD9B2','Baldosa':'E5AE45','Baldosa2':'E3C27A','Piedra':'8B867D','Verde':'5E8C35',
+'Amarillo':'F2B632','Piso':'EAD9B2','Baldosa':'E5AE45','BaldosaB':'E3C27A','Piedra':'8B867D','Verde':'5E8C35',
 'Seto':'7FA33B','Metal':'B9BDC1','Vidrio':'BFE3EA','Letrero':'C4252C','Insignia':'F2B632','Techo':'E8DCC0',
 'Lampara':'FFF1C9','Pantalla':'F4E7A8','Bunuelo':'C9711F','Pan':'E0A653','Bandeja':'CDD0D3','Anden':'B0705A',
 'Toldo':'B8372B','ToldoCrema':'F6E7C8','Harina':'F1E6CF','Foto':'D8BE8C','Retrato':'6B4A2F'}
@@ -199,7 +199,7 @@ for i in range(nx):
 t=1.0
 for i in range(15):
     for j in range(7):
-        if (i+j)%2==0: quad('Baldosa2__cocina',0.30+i*t,0.30+(i+1)*t,DIV+0.55+j*t,DIV+0.55+(j+1)*t,zt)
+        if (i+j)%2==0: quad('BaldosaB__cocina',0.30+i*t,0.30+(i+1)*t,DIV+0.55+j*t,DIV+0.55+(j+1)*t,zt)
 
 # ---------- interior: salón ----------
 def table(x,y):

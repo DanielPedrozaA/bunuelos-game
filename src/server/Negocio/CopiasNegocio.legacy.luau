@@ -16,7 +16,7 @@ local Parqueadero = require(generadorParqueadero)
 
 local COLORES = {
 	Pared = "F6E7C8", Zocalo = "B8372B", Oscuro = "3A2E28", Madera = "9A6234", Mesa = "6A3F22",
-	Amarillo = "F2B632", Piso = "EAD9B2", Baldosa = "E5AE45", Baldosa2 = "E3C27A",
+	Amarillo = "F2B632", Piso = "EAD9B2", Baldosa = "E5AE45", BaldosaB = "E3C27A",
 	Piedra = "8B867D", Verde = "5E8C35", Seto = "7FA33B", Metal = "B9BDC1", Vidrio = "BFE3EA",
 	Insignia = "F2B632", Techo = "E8DCC0", Lampara = "FFF1C9", Pantalla = "F4E7A8",
 	Bunuelo = "C9711F", Pan = "E0A653", Bandeja = "CDD0D3", Anden = "B0705A",
@@ -220,7 +220,7 @@ local function crearNegocio(jugador)
 		personaje:WaitForChild("HumanoidRootPart")
 		task.wait(0.2)
 		-- en el pasillo entre la vitrina y las freidoras, mirando a lo largo de la cocina
-		local donde = piso.CFrame * CFrame.new(-10, piso.Size.Y / 2 + 3, 8.4)
+		local donde = piso.CFrame * CFrame.new(-10, piso.Size.Y / 2 + 3, -1)
 		personaje:PivotTo(CFrame.lookAt(donde.Position, (donde * CFrame.new(5, 0, 0)).Position))
 	end
 	jugador.CharacterAdded:Connect(alFrente)
