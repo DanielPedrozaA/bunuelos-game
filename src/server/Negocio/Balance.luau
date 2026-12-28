@@ -42,6 +42,7 @@ Balance.Banda = {
 
 -- Caja y cajero
 Balance.Caja = {
+	CajeroAutomatico = true, -- la caja cobra sola desde el primer cliente; false = el cajero se compra (CostoCajero)
 	CostoCajero = 3000,
 	EsperaCajero = 1.2, -- segundos que tarda el cajero en atender a cada cliente
 }

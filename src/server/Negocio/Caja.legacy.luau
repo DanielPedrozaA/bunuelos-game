@@ -1,14 +1,15 @@
 -- Caja registradora en la punta del mostrador. Ahí se para la fila de clientes
--- (Clientes.legacy.luau): el jugador los atiende a mano y la plata entra de una,
--- con monedas que saltan de la caja. Contratar un cajero automatiza la atención
--- (como las freidoras: automatizar se gana). Clientes llama a ServerStorage.PagarEnCaja.
+-- (Clientes.legacy.luau): la plata entra de una, con monedas que saltan de la caja.
+-- Con Balance.Caja.CajeroAutomatico (hoy true) el cajero atiende solo desde el primer
+-- cliente; con false vuelve la compra del cajero. Clientes llama a ServerStorage.PagarEnCaja.
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
-local COSTO_CAJERO = Balance.Caja.CostoCajero -- ver docs/progreso.md
+local COSTO_CAJERO = Balance.Caja.CostoCajero -- ver docs/progreso.md (solo si CajeroAutomatico es false)
+local AUTOMATICO = Balance.Caja.CajeroAutomatico
 local DORADO = Color3.fromHex("FFD36B")
 local CONTORNO = Color3.fromHex("1E1512")
 
@@ -133,18 +134,26 @@ local function armar(jugador, negocio)
 	cajero.RequiresLineOfSight = false
 	cajero.UIOffset = Vector2.new(0, 70)
 	cajero.Enabled = false
-	cajero.Parent = cuerpo
+	cajero.Parent = cuerpo -- con AUTOMATICO nunca se prende
 	cajero.Triggered:Connect(function(quien) if quien == jugador then contratar(jugador) end end)
 
 	cajas[jugador] = { modelo = modelo, cuerpo = cuerpo, cajero = cajero }
+end
+
+-- gorrita del cajero encima de la caja, para que se vea que cobra solo
+local function ponerGorra(c)
+	if c.modelo:FindFirstChild("Gorra") then return end
+	pieza(c.modelo, "Gorra", Vector3.new(0.5, 1.3, 1.3), c.cuerpo.CFrame * CFrame.new(-0.4, 2.1, 0.4) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromHex("2F80ED"), Enum.PartType.Cylinder)
 end
 
 local function refrescar(jugador)
 	local c = cajas[jugador]
 	if not c then return end
 	local auto = jugador:GetAttribute("Cajero") == true
-	c.cajero.Enabled = not auto and (jugador:GetAttribute("PasoInicio") or 0) == 0
+	c.cajero.Enabled = not auto and not AUTOMATICO and (jugador:GetAttribute("PasoInicio") or 0) == 0
 	jugador:SetAttribute("CostoCajero", not auto and COSTO_CAJERO or nil) -- Objetivos
+	if auto then ponerGorra(c) end
 end
 
 -- monedas que saltan de la caja y "+120" grande
@@ -187,9 +196,6 @@ contratar = function(jugador)
 		local b, l = letrero(c.cuerpo, 5.5, 300, 56)
 		l.Text = "¡CAJERO CONTRATADO!"
 		Debris:AddItem(b, 2.5)
-		-- gorrita del cajero encima de la caja, para que se vea que ya cobra solo
-		pieza(c.modelo, "Gorra", Vector3.new(0.5, 1.3, 1.3), c.cuerpo.CFrame * CFrame.new(-0.4, 2.1, 0.4) * CFrame.Angles(0, 0, math.rad(90)),
-			Color3.fromHex("2F80ED"), Enum.PartType.Cylinder)
 	end
 	refrescar(jugador)
 end
@@ -208,6 +214,7 @@ local function seguir(jugador)
 	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
 	if not negocio then return end
 	jugador:SetAttribute("Caja", 0)
+	if AUTOMATICO then jugador:SetAttribute("Cajero", true) end -- partida nueva o vieja: cobra solo
 	armar(jugador, negocio)
 	for _, a in { "Cajero", "PasoInicio" } do
 		jugador:GetAttributeChangedSignal(a):Connect(function() refrescar(jugador) end)

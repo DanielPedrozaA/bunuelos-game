@@ -217,7 +217,7 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
   solas. Cada nivel se compra aparte en el libro y el jugador la pone donde quiera
   (hasta 5 puestas); las demás quedan en la bodega.
 - **Caja registradora** (`Caja.legacy.luau`): los clientes pagan en la caja y el
-  jugador cobra; un cajero (2.000) cobra solo.
+  cobra solo desde el primer cliente (`Balance.Caja.CajeroAutomatico`); el botón de atender queda de respaldo y da propina si se usa rápido.
 - **Clientes**: piden con globo, saltan al recibir, la mitad se queda a comer en
   las mesas. Con mejores freidoras llegan más y con más hambre.
 - **Pantallas vivas** (`Pantallas.local.luau`): televisor con buñuelos fritos y

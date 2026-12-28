@@ -82,6 +82,13 @@ local function deBanda(mision)
 	return mision
 end
 
+-- con el cajero automático no hay nada que contratar: se salta (sin quitarla de la lista, para no
+-- mover el número de misión de las partidas guardadas)
+local function deCajero(mision)
+	mision.quitada = Balance.Caja.CajeroAutomatico
+	return mision
+end
+
 -- la que puso en el tutorial también cuenta
 local ponerUna = contar("Pon una freidora", "VecesPuesta", 1, 60)
 ponerUna.desdeCero = true
@@ -91,7 +98,7 @@ local MISIONES = {
 	contar("Atiende 5 clientes", "Ventas", 5, 100, caja),
 	maquina("Ten 2 pailas de gas", 2, 2),
 	maquina("Compra la freidora doble", 3, 1),
-	comprar("Contrata un cajero", function(j) return j:GetAttribute("Cajero") == true end, costoAttr("CostoCajero"), caja),
+	deCajero(comprar("Contrata un cajero", function(j) return j:GetAttribute("Cajero") == true end, costoAttr("CostoCajero"), caja)),
 	maquina("Ten 2 freidoras dobles", 3, 2),
 	deBanda(comprar("Compra la banda", function(j) return attr(j, "NivelBanda") >= 1 end, costoAttr("CostoBanda"), banda)),
 	maquina("Compra la freidora industrial", 4, 1),

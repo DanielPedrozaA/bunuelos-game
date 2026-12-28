@@ -6,7 +6,7 @@ Meta: que siempre haya algo nuevo cerca. Hitos por tiempo de juego:
 |---|---|
 | 1 | Termina el tutorial: atendió al primer cliente, compró la paila de gas (nivel 2) y la puso |
 | 3 | Objetivo de 5 clientes; tiene 2 pailas de gas y compra la freidora doble |
-| 5 | Contrata al cajero (la fila se atiende sola) y compra otra freidora doble |
+| 5 | Compra otra freidora doble (el cajero ya cobra solo desde el inicio) |
 | 10 a 15 | 2 freidoras industriales y la bóveda |
 | 35 a 40 | Mega freidora dorada (nivel 5) |
 | 70 | Cocina toda de oro |
@@ -17,7 +17,7 @@ Meta: que siempre haya algo nuevo cerca. Hitos por tiempo de juego:
 | Qué | Precios |
 |---|---|
 | Comprar una freidora (de nivel 1, 2, 3, 4, 5) | 50, 100, 1.200, 12.000, 120.000 |
-| Cajero | 3.000 |
+| Cajero | gratis (`Balance.Caja.CajeroAutomatico = true`; con false vuelve a costar 3.000) |
 | Banda (nivel 1, 2, 3; desactivada por ahora) | 10.000, 80.000, 400.000 |
 | Bóveda | 2.000, 25.000, 300.000 |
 | Renacer | 1M (luego x1.000 por etapa) |
