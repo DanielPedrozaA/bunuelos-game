@@ -100,35 +100,46 @@ local ultimoPaso = nil
 local function refrescar()
 	local paso = jugador:GetAttribute("PasoInicio")
 	local plata = jugador:GetAttribute("Plata") or 0
-	local costo = jugador:GetAttribute("CostoMejora")
+	local costo = jugador:GetAttribute("CostoFreidora")
 
 	if paso == FREIR then
-		pista.Text = "¡Toca la freidora y fríe!"
+		pista.Text = "¡Tu freidora fríe sola!"
 	elseif paso == CLIENTE then
 		pista.Text = "¡Ve a la caja y atiende al cliente!"
 	end
 	pista.Visible = paso == FREIR or paso == CLIENTE
 	if paso ~= ultimoPaso and pista.Visible then latido(escalaPista) end
 
-	-- la meta se ve desde la primera venta y hasta mejorar la freidora a nivel 2
-	meta.Visible = paso == META and typeof(costo) == "number" and costo > 0
-	if meta.Visible then
+	-- la meta se ve desde la primera venta y hasta comprar la paila de gas
+	local colocacion = gui.Parent and gui.Parent:FindFirstChild("Colocacion")
+	local poniendo = colocacion ~= nil and colocacion.Controles.Visible -- sus botones ocupan el mismo lugar
+	meta.Visible = paso == META and typeof(costo) == "number" and costo > 0 and not poniendo
+	-- ya la compró y sigue guardada (niveles 2 en adelante): falta ponerla
+	local guardada = tostring(jugador:GetAttribute("InvFreidoras")):find(",.*[1-9]") ~= nil
+	if meta.Visible and guardada then
+		relleno.Size = UDim2.fromScale(1, 1)
+		textoMeta.Text = "¡Pon tu freidora nueva!"
+	elseif meta.Visible then
 		-- la barra arranca con algo ganado para que no se sienta lejos
 		local avance = math.clamp(plata / costo, 0, 1)
 		relleno.Size = UDim2.fromScale(math.max(avance, 0.08), 1)
 		if plata >= costo then
-			textoMeta.Text = "¡Toca tu freidora y mejórala!"
+			textoMeta.Text = "¡Abre el libro y compra!"
 		else
-			textoMeta.Text = `Mejorar freidora: {formatear(plata)} / {formatear(costo)}`
+			textoMeta.Text = `Freidora nueva: {formatear(plata)} / {formatear(costo)}`
 		end
 	end
 	ultimoPaso = paso
 end
 
-for _, atributo in { "PasoInicio", "Plata", "CostoMejora" } do
+for _, atributo in { "PasoInicio", "Plata", "CostoFreidora", "InvFreidoras" } do
 	jugador:GetAttributeChangedSignal(atributo):Connect(refrescar)
 end
 refrescar()
+task.spawn(function()
+	local colocacion = gui.Parent:WaitForChild("Colocacion", 60)
+	if colocacion then colocacion:WaitForChild("Controles"):GetPropertyChangedSignal("Visible"):Connect(refrescar) end
+end)
 
 jugador:GetAttributeChangedSignal("TurboHasta"):Connect(function()
 	regalo.Visible = true

@@ -51,7 +51,7 @@ jugador:GetAttributeChangedSignal("Plata"):Connect(function()
 end)
 
 -- mejoras compradas: freidora, banda, bóveda, cajero
-for _, a in { "NivelMax", "MultBanda", "Boveda", "Cajero", "Freidoras" } do
+for _, a in { "NivelMaxTotal", "MultBanda", "Boveda", "Cajero", "FreidorasTotales" } do
 	local antes = jugador:GetAttribute(a)
 	jugador:GetAttributeChangedSignal(a):Connect(function()
 		local v = jugador:GetAttribute(a)

@@ -1,7 +1,9 @@
 -- Guarda el progreso del jugador en un DataStore y lo devuelve al volver.
 -- Se guarda solo cuando ya terminó el tutorial: plata (con lo que había en la
--- caja), buñuelos, total frito, ventas, cajero, nivel de la banda y cada freidora
--- (dónde estaba, girada cómo y en qué nivel, relativo a su lote).
+-- caja), buñuelos, total frito, ventas, cajero, nivel de la banda, el inventario de
+-- freidoras guardadas (inv = { n1..n5 }) y cada freidora puesta ({ n = nivel,
+-- c = { x, y, z, yaw } }, relativa a Piso__base del negocio). Los guardados viejos
+-- traían "p" (el puesto fijo): Freidoras.legacy.luau los sigue leyendo.
 -- Los demás scripts piden los datos con ServerStorage.CargarProgreso:Invoke(jugador):
 -- espera a que carguen y devuelve la tabla, o nil si es nuevo o no se pudo leer.
 local Players = game:GetService("Players")
@@ -76,11 +78,36 @@ local function numero(v)
 	return typeof(v) == "number" and v == v and v or 0
 end
 
+local function redondear(v)
+	return math.round(v * 100) / 100
+end
+
+-- inventario de freidoras guardadas: el atributo InvFreidoras ("3,0,1,0,0") -> { 3, 0, 1, 0, 0 }
+local function inventario(jugador)
+	local inv = {}
+	local s = jugador:GetAttribute("InvFreidoras")
+	if typeof(s) == "string" then
+		for v in s:gmatch("%d+") do
+			table.insert(inv, math.floor(tonumber(v) or 0))
+		end
+	end
+	-- las de prueba de Studio no se guardan
+	local prueba = jugador:GetAttribute("InvPrueba")
+	if typeof(prueba) == "string" then
+		local i = 0
+		for v in prueba:gmatch("%d+") do
+			i += 1
+			if inv[i] then inv[i] = math.max(0, inv[i] - tonumber(v)) end
+		end
+	end
+	return inv
+end
+
 local function foto(jugador)
 	if (jugador:GetAttribute("PasoInicio") or 1) ~= 0 then return nil end -- tutorial sin terminar
 	local negocio = workspace:FindFirstChild("Negocio_" .. jugador.UserId)
-	local lote = negocio and negocio:FindFirstChild("Parqueadero")
-	if not lote then return nil end
+	local piso = negocio and negocio:FindFirstChild("Piso__base", true)
+	if not piso or not negocio:FindFirstChild("Parqueadero") then return nil end
 	local datos = {
 		v = VERSION,
 		plata = numero(jugador:GetAttribute("Plata")) + numero(jugador:GetAttribute("Caja")),
@@ -88,29 +115,28 @@ local function foto(jugador)
 		producidos = numero(jugador:GetAttribute("Producidos")),
 		ventas = numero(jugador:GetAttribute("Ventas")),
 		cajero = jugador:GetAttribute("Cajero") == true,
-		banda = 0,
+		banda = jugador:GetAttribute("BandaGuardada") or 0, -- banda desactivada: no se pierde lo comprado
 		etapa = jugador:GetAttribute("Etapa") or 1,
 		mision = jugador:GetAttribute("Mision") or 1,
 		perfectos = jugador:GetAttribute("Perfectos") or 0,
 		boveda = jugador:GetAttribute("Boveda") or 0,
+		inv = inventario(jugador),
 		freidoras = {},
 	}
 	local banda = negocio:FindFirstChild("Banda")
 	if banda then datos.banda = banda:GetAttribute("Nivel") or 0 end
 	local carpeta = negocio:FindFirstChild("Freidoras")
 	if carpeta then
-		local origen = lote:GetPivot()
+		local origen = piso.CFrame
 		for _, f in carpeta:GetChildren() do
-			local rel = origen:ToObjectSpace(f:GetPivot())
-			local _, giro = rel:ToOrientation()
-			table.insert(datos.freidoras, {
-				x = math.floor(rel.X * 100) / 100,
-				y = math.floor(rel.Y * 100) / 100,
-				z = math.floor(rel.Z * 100) / 100,
-				g = math.floor(giro * 1000) / 1000,
-				n = f:GetAttribute("Nivel") or 1,
-				p = f:GetAttribute("Puesto"),
-			})
+			if f:IsA("Model") and not f:GetAttribute("DePrueba") then
+				local rel = origen:ToObjectSpace(f:GetPivot())
+				local _, yaw = rel:ToOrientation() -- giro alrededor de Y
+				table.insert(datos.freidoras, {
+					n = f:GetAttribute("Nivel") or 1,
+					c = { redondear(rel.X), redondear(rel.Y), redondear(rel.Z), math.round(yaw * 1000) / 1000 },
+				})
+			end
 		end
 	end
 	return datos

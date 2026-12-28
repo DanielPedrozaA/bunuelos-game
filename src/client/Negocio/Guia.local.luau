@@ -1,7 +1,9 @@
 -- Guía del objetivo: una línea dorada desde el jugador hasta lo que tiene que
 -- tocar ahora, y un "¡AQUÍ!" que rebota encima. El servidor decide el objetivo
 -- con el ObjectValue "Objetivo" del jugador (Inicio.legacy.luau, Clientes.legacy.luau).
--- Cerca del objetivo la línea se esconde para no estorbar.
+-- Cerca del objetivo la línea se esconde para no estorbar. Si el objetivo no se ve en la
+-- pantalla, una flecha grande en el borde dice hacia qué lado girar.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -82,6 +84,55 @@ local function armar()
 	table.insert(actual, cartel)
 end
 
+-- flecha del borde: una sola, se reutiliza y solo cambia de lado
+local flechaGui = Instance.new("ScreenGui")
+flechaGui.Name = "GuiaFlecha"
+flechaGui.ResetOnSpawn = false
+flechaGui.Enabled = false
+flechaGui.Parent = jugador:WaitForChild("PlayerGui")
+local flecha = Instance.new("Frame")
+flecha.AnchorPoint = Vector2.new(0.5, 0.5)
+flecha.Size = UDim2.fromOffset(72, 72)
+flecha.BackgroundColor3 = DORADO
+flecha.Parent = flechaGui
+local redonda = Instance.new("UICorner")
+redonda.CornerRadius = UDim.new(1, 0)
+redonda.Parent = flecha
+local contorno = Instance.new("UIStroke")
+contorno.Color = Color3.fromHex("1E1512")
+contorno.Thickness = 4
+contorno.Parent = flecha
+for _, signo in { -1, 1 } do -- las dos rayas de la punta (mira a la derecha)
+	local raya = Instance.new("Frame")
+	raya.AnchorPoint = Vector2.new(0.5, 0.5)
+	raya.Position = UDim2.new(0.5, 4, 0.5, signo * 9)
+	raya.Size = UDim2.fromOffset(32, 11)
+	raya.Rotation = -signo * 45
+	raya.BackgroundColor3 = Color3.fromHex("3A2210")
+	raya.BorderSizePixel = 0
+	raya.Parent = flecha
+	local punta = Instance.new("UICorner")
+	punta.CornerRadius = UDim.new(1, 0)
+	punta.Parent = raya
+end
+
+local function libroAbierto()
+	local libro = flechaGui.Parent:FindFirstChild("Libro")
+	local fondo = libro and libro:FindFirstChild("Fondo")
+	return fondo ~= nil and fondo.Visible
+end
+
+-- nil si el objetivo se ve; si no, -1 = girar a la izquierda, 1 = a la derecha
+local function ladoDe(posicion)
+	local camara = workspace.CurrentCamera
+	local _, seVe = camara:WorldToViewportPoint(posicion)
+	if seVe then return nil end
+	return camara.CFrame:PointToObjectSpace(posicion).X < 0 and -1 or 1
+end
+
+local lado = nil
+local proximaRevision = 0
+
 objetivo.Changed:Connect(armar)
 jugador.CharacterAdded:Connect(function(personaje)
 	personaje:WaitForChild("HumanoidRootPart", 10)
@@ -90,8 +141,22 @@ end)
 armar()
 
 RunService.RenderStepped:Connect(function()
-	if not cartel or not cartel.Adornee or not cartel.Adornee.Parent then return end
+	if not cartel or not cartel.Adornee or not cartel.Adornee.Parent then
+		flechaGui.Enabled = false
+		return
+	end
 	local t = os.clock()
+	if t >= proximaRevision then -- 10 veces por segundo alcanza
+		proximaRevision = t + 0.1
+		lado = not libroAbierto() and ladoDe(cartel.Adornee.Position) or nil
+		flechaGui.Enabled = lado ~= nil
+		if lado then flecha.Rotation = lado < 0 and 180 or 0 end
+	end
+	if lado then
+		local salto = GuiService.ReducedMotionEnabled and 0 or math.abs(math.sin(t * 4)) * 12
+		-- a media altura: lejos del pulgar que camina y del botón de saltar
+		flecha.Position = UDim2.new(lado < 0 and 0 or 1, -lado * (62 - salto), 0.42, 0)
+	end
 	cartel.StudsOffsetWorldSpace = Vector3.new(0, 4.5 + math.abs(math.sin(t * 4)) * 1.2, 0)
 	if beam and a0 and a0.Parent then
 		local lejos = (a0.WorldPosition - cartel.Adornee.Position).Magnitude

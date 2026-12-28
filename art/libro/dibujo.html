@@ -1,0 +1,131 @@
+<!DOCTYPE html><meta charset="utf-8">
+<!-- Dibujo del libro gastado de la tienda. Se abre con ?que=hojas | tapa | piezas y se
+     captura con fondo transparente (ver LEEME.md). Cambia aquí y vuelve a capturar. -->
+<style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style>
+<body><script>
+const que=new URLSearchParams(location.search).get('que')||'hojas';
+let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647, r=(a,b)=>a+R()*(b-a);
+const INK='#3A2210',LUZ='#FFF3D0';
+const P=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';
+// borde de papel roto a mano; muescas = [lado,pos(0-1),ancho,hondo]
+function roto(x,y,w,h,amp=1.5,muescas=[],paso=9){
+  const pts=[],L=[[x,y,1,0,w,0,1],[x+w,y,0,1,h,-1,0],[x+w,y+h,-1,0,w,0,-1],[x,y+h,0,-1,h,1,0]];
+  L.forEach(([a,b,dx,dy,len,nx,ny],i)=>{for(let d=0;d<len;d+=paso){let q=r(-amp*.3,amp);
+    for(const m of muescas)if(m[0]==i){const c=m[1]*len,k=Math.abs(d-c)/(m[2]/2);if(k<1)q+=m[3]*(1-k)*r(.75,1.1)}
+    if(d<8||d>len-8)q+=2.5; pts.push([a+dx*d+nx*q,b+dy*d+ny*q])}});
+  return P(pts)}
+const linea=(x1,y1,x2,y2,g=3,c=INK)=>{let n=Math.max(2,Math.hypot(x2-x1,y2-y1)/22|0),a=[],b=[];for(let i=0;i<=n;i++){const t=i/n,X=x1+(x2-x1)*t,Y=y1+(y2-y1)*t,nx=-(y2-y1),ny=x2-x1,l=Math.hypot(nx,ny),k=g/2*r(.7,1.15),o=r(-.5,.5);a.push([X+nx/l*(k+o),Y+ny/l*(k+o)]);b.unshift([X-nx/l*(k-o),Y-ny/l*(k-o)])}return `<path d="${P(a.concat(b))}" fill="${c}"/>`};
+const mancha=(cx,cy,R0,c,o)=>{let p=[];for(let a=0;a<6.28;a+=.35){const k=R0*r(.82,1.12);p.push([cx+Math.cos(a)*k,cy+Math.sin(a)*k*.9])}return `<path d="${P(p)}" fill="${c}" opacity="${o}" filter="url(#suave)"/>`};
+const anillo=(cx,cy,R0)=>`<g opacity=".34" filter="url(#ondas)"><circle cx="${cx}" cy="${cy}" r="${R0}" fill="none" stroke="#7A4A1C" stroke-width="5" stroke-dasharray="${R0*3.7} 14 ${R0*2} 5"/><circle cx="${cx+2}" cy="${cy+1}" r="${R0-5}" fill="#A8702E" opacity=".25"/></g>`;
+const bun=(x,y,q,tinta)=>tinta?`<g transform="translate(${x} ${y}) scale(${q})"><circle r="10" fill="${INK}"/><path d="M-5 -4q3 -4 7 -3M2 4l1 0M-4 3l1 0M4 -1l1 0" stroke="${LUZ}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`:
+ `<g transform="translate(${x} ${y}) scale(${q})"><circle r="10" fill="#B9691C" stroke="${INK}" stroke-width="2.4"/><path d="M-8 1a8 8 0 0 1 14 -6q-1 7 -14 6" fill="#F0AE4B"/><path d="M-4 -5q3 -2 5 -1" stroke="#FFE3A0" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M-3 5l1 1M3 3l1 1M5 -2l1 1" stroke="#7A3F0E" stroke-width="1.8" stroke-linecap="round"/></g>`;
+const cucharon=(x,y,q,g=0)=>`<g transform="translate(${x} ${y}) rotate(${g}) scale(${q})" fill="${INK}"><path d="M-24 -2.5L6 -1.8L6 1.8L-24 2.5q-4 0 -4 -2.5t4 -2.5"/><path d="M4 -8q14 -4 18 8q-4 12 -18 8q-4 -8 0 -16"/><path d="M9 -3h1M15 -3h1M9 3h1M15 3h1M12 0h1" stroke="${LUZ}" stroke-width="2.4" stroke-linecap="round"/></g>`;
+const defs=`<defs>
+<filter id="papel" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035 .05" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .48  0 0 0 0 .29  0 0 0 0 .1  1.5 0 0 0 -.62"/></filter>
+<filter id="fibra" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".5 .035" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .3  0 0 0 0 .1  0 1.6 0 0 -.86"/></filter>
+<filter id="cuero" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency=".06" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 .13  0 0 0 0 .03  0 0 0 0 .01  2.2 0 0 0 -.2"/></filter>
+<filter id="raspa" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".025 .11" numOctaves="4" seed="12"/><feColorMatrix values="0 0 0 0 .86  0 0 0 0 .52  0 0 0 0 .32  5 0 0 0 -3.05"/></filter>
+<filter id="gasto" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="21" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 0 0 0 6.5" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+<filter id="ondas" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+<filter id="suave"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="b8"><feGaussianBlur stdDeviation="8"/></filter><filter id="b3"><feGaussianBlur stdDeviation="3"/></filter>
+<linearGradient id="gp" x2="0" y2="1"><stop offset="0" stop-color="#FBE3AC"/><stop offset="1" stop-color="#EDC886"/></linearGradient>
+<linearGradient id="lomoI"><stop offset=".72" stop-color="#4A2A10" stop-opacity="0"/><stop offset=".9" stop-color="#4A2A10" stop-opacity=".2"/><stop offset="1" stop-color="#2A1405" stop-opacity=".72"/></linearGradient>
+<linearGradient id="lomoD"><stop offset="0" stop-color="#2A1405" stop-opacity=".72"/><stop offset=".1" stop-color="#4A2A10" stop-opacity=".2"/><stop offset=".28" stop-color="#4A2A10" stop-opacity="0"/></linearGradient>
+<linearGradient id="bronce" x2=".6" y2="1"><stop offset="0" stop-color="#E9BE5B"/><stop offset=".5" stop-color="#B27E27"/><stop offset="1" stop-color="#7C5216"/></linearGradient>
+<linearGradient id="verde" x2="0" y2="1"><stop offset="0" stop-color="#5E9E3C"/><stop offset="1" stop-color="#3F7A2B"/></linearGradient>
+<linearGradient id="mostaza" x2="0" y2="1"><stop offset="0" stop-color="#E0A03A"/><stop offset="1" stop-color="#BE7A22"/></linearGradient>
+</defs>`;
+let W,H,VB,g='';
+if(que=='hojas'){ // 900x540: página izquierda y derecha
+  W=1024;H=614;VB='0 0 900 540';
+  for(const lado of [0,1]){
+    const x=lado*450, mu=lado?[[0,.72,34,9],[1,.22,20,7],[1,.61,38,11],[2,.18,26,10],[2,.7,18,6]]:[[0,.2,42,10],[3,.33,30,9],[3,.7,16,6],[2,.35,34,12],[2,.8,16,6]];
+    const x0=lado?x-3:x+4, d=roto(x0,4,449,532,2,mu);
+    g+=`<clipPath id="c${lado}"><path d="${d}"/></clipPath><path d="${d}" fill="url(#gp)"/><g clip-path="url(#c${lado})">`;
+    g+=`<rect x="${x}" width="450" height="540" filter="url(#papel)" opacity=".36"/><rect x="${x}" width="450" height="540" filter="url(#fibra)" opacity=".7"/>`;
+    // bordes tostados
+    g+=`<path d="${d}" fill="none" stroke="#8A5620" stroke-width="44" opacity=".42" filter="url(#b8)"/><path d="${d}" fill="none" stroke="#5E3512" stroke-width="12" opacity=".4" filter="url(#b3)"/>`;
+    if(!lado){ g+=mancha(76,470,34,'#B9812F',.34)+mancha(118,498,13,'#B9812F',.36)+mancha(396,60,20,'#B9812F',.26)+anillo(372,466,40);
+      g+=`<path d="M4 150L170 0" stroke="#7A4F22" stroke-width="1.6" opacity=".45"/><path d="M6 153L172 3" stroke="#FFF6DA" stroke-width="2" opacity=".6"/>`;}
+    else { g+=mancha(836,96,30,'#B9812F',.32)+mancha(800,66,10,'#B9812F',.32)+mancha(560,505,24,'#B9812F',.3);
+      g+=`<path d="M900 400L742 540" stroke="#7A4F22" stroke-width="1.6" opacity=".5"/><path d="M898 397L739 537" stroke="#FFF6DA" stroke-width="2" opacity=".6"/>`;
+      for(let i=0;i<26;i++)g+=`<circle cx="${r(740,850)}" cy="${r(420,500)}" r="${r(.8,3)}" fill="#FFFBEA" opacity=".7"/>`;} // harina
+    for(let i=0;i<16;i++)g+=`<circle cx="${r(x+20,x+430)}" cy="${r(14,526)}" r="${r(.7,2)}" fill="#6B3F18" opacity=".45"/>`;
+    // arrugas junto al lomo
+    for(let i=0;i<7;i++){const X=lado?458+i*9:442-i*9;g+=`<path d="M${X} ${r(0,60)}Q${X+r(-3,3)} 270 ${X} ${r(470,540)}" stroke="#5E3512" stroke-width="${r(1,2.4)}" opacity="${.3-i*.035}" fill="none"/>`}
+    g+=`<rect x="${x}" width="450" height="540" fill="url(#lomo${lado?'D':'I'})"/>`;
+    // pie: hilera de buñuelos y cucharones en tinta gastada
+    const a=x+(lado?46:34),b=x+(lado?416:404);
+    g+=`<g filter="url(#gasto)" opacity=".82">${linea(a,505,b,505,3)}${linea(a+8,510,b-8,510,1.4)}`;
+    for(let X=a+14,i=0;X<b-8;X+=17.6,i++)g+=bun(X,520,.52,1);
+    g+=`<path d="M${a-10} 505l8 -5v10zM${b+10} 505l-8 -5v10z" fill="${INK}"/></g></g>`;
+    g+=`<path d="${d}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#FFF3CF" stroke-width="1.6" opacity=".75" transform="translate(${x+225} 270) scale(.99 .992) translate(${-x-225} -270)"/>`;
+  }
+}
+if(que=='tapa'){ // 960x600
+  W=1024;H=640;VB='0 0 960 600';
+  const d=roto(8,8,944,576,2.2,[[0,.09,30,7],[0,.78,40,6],[1,.4,34,6],[2,.27,42,8],[2,.88,24,6],[3,.55,34,6]],12);
+  g+=`<path d="${d}" fill="#1E0A05" transform="translate(0 9)"/><clipPath id="t"><path d="${d}"/></clipPath><path d="${d}" fill="#8B3220"/><g clip-path="url(#t)"><rect width="960" height="600" filter="url(#cuero)" opacity=".9"/><rect width="960" height="600" filter="url(#raspa)" opacity=".55"/><path d="${d}" fill="none" stroke="#D08A5A" stroke-width="13" opacity=".7" filter="url(#gasto)"/><path d="${d}" fill="none" stroke="#2A0C06" stroke-width="30" opacity=".35" filter="url(#b8)"/>
+  <rect x="440" width="80" height="600" fill="#2A0C06" opacity=".5" filter="url(#b8)"/>`;
+  for(const X of [452,508])g+=linea(X,8,X,590,3,'#3A120A');
+  g+='</g>';
+  // costura con puntadas perdidas
+  const pun=(x,y,v)=>{if(R()<.09)return;g+=`<path d="M${x} ${y}l${v?r(-1,1):11} ${v?11:r(-1,1)}" stroke="#2A0C06" stroke-width="5.5" stroke-linecap="round"/><path d="M${x} ${y-1}l${v?0:11} ${v?11:0}" stroke="#E2B566" stroke-width="3" stroke-linecap="round"/>`};
+  for(let X=62;X<900;X+=19){if(X>430&&X<525)continue;pun(X,18,0);pun(X,574,0)}for(let Y=62;Y<530;Y+=19){pun(18,Y,1);pun(942,Y,1)}
+  g+=`<path d="M250 583q-14 -5 -26 5" stroke="#E2B566" stroke-width="2.6" fill="none"/>`; // hilo suelto
+  // canto de hojas: varias capas disparejas
+  [['#8C6430',0],['#C49C5C',1],['#A87E42',2],['#D9B676',3],['#B98F4F',4],['#E2C48A',5]].forEach(([c,i])=>{const q=11-i*2;g+=`<path d="${roto(30-q+3,28-2+i,900+2*q-6,536+q,1.8,[[1,r(.2,.8),30,5],[2,r(.1,.9),40,5]],14)}" fill="${c}" stroke="#4A2A10" stroke-width="1.3"/>`});
+  // cantoneras de bronce golpeadas
+  for(const [X,Y,a,b] of [[5,5,1,1],[955,5,-1,1],[5,588,1,-1],[955,588,-1,-1]])g+=`<g transform="translate(${X} ${Y}) scale(${a} ${b})"><path d="M0 10Q0 0 10 0L66 1Q62 12 50 13Q44 28 28 30Q27 44 13 50Q12 62 1 66Z" fill="url(#bronce)" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/><path d="M6 12Q6 6 13 6L52 7" stroke="#FFE7A6" stroke-width="2.6" fill="none" opacity=".8" stroke-linecap="round"/><path d="M20 17l9 6M12 34l5 -7" stroke="#6B4312" stroke-width="2"/><circle cx="17" cy="16" r="5" fill="#8A5E1C" stroke="${INK}" stroke-width="2"/><circle cx="15.6" cy="14.4" r="1.6" fill="#FFE7A6"/></g>`;
+}
+if(que=='piezas'){ W=H=1024;VB='0 0 1024 1024';
+  const en=(x,y,t)=>`<g transform="translate(${x} ${y})">${t}</g>`;
+  // marco 0,0 240x160 (9 cortes: 28) línea doble de tinta, base gruesa
+  const marco=(rel,op)=>`<path d="${roto(6,6,228,148,1,[],16)}" fill="${rel}" opacity="${op}"/><g filter="url(#gasto)">${linea(14,7,226,7,4)}${linea(7,14,7,144,4)}${linea(233,14,233,144,4)}${linea(14,152,226,152,7)}</g><path d="M7 16Q7 7 16 7M224 7Q233 7 233 16M7 142Q7 152 18 152M222 152Q233 152 233 142" fill="none" stroke="${INK}" stroke-width="4.4" stroke-linecap="round"/><path d="M20 145H220" stroke="${INK}" stroke-width="1.8" opacity=".7"/>`;
+  g+=en(0,0,marco('#FFF4D2',.45));
+  g+=en(248,0,marco('#F2B744',.6)+`<path d="M14 18Q14 14 20 14H220Q226 14 226 20" fill="none" stroke="#FFE9A8" stroke-width="3" opacity=".8"/>`);
+  // placa 496,0 240x72 (cortes 26,24)
+  g+=en(496,0,`<path d="${roto(3,3,234,66,1.2,[],14)}" fill="none" stroke="${INK}" stroke-width="3"/><path d="${roto(9,9,222,54,1.2,[[0,.3,16,3],[2,.7,18,3]],10)}" fill="#4A2A18"/><path d="${roto(9,9,222,54,1.2,[],10)}" fill="#8A5A30" opacity=".35" filter="url(#gasto)"/><path d="M18 17H222" stroke="#A87848" stroke-width="2" opacity=".6"/>`);
+  // cinta de papel 744,0 260x64 (cortes 34)
+  const cinta=(c,b)=>{const p=[[4,8],[30,5],[130,7],[230,5],[256,9],[246,20],[255,31],[245,43],[254,56],[228,59],[130,57],[34,60],[5,55],[15,43],[4,32],[14,20]];return `<path d="${P(p)}" fill="${INK}" opacity=".35" transform="translate(2 4)"/><path d="${P(p)}" fill="${c}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M30 7L22 32L32 58M230 7L238 32L228 57" stroke="${b}" stroke-width="3" fill="none" opacity=".6"/><path d="M36 12H224" stroke="#FFFCEB" stroke-width="3" opacity=".8"/>`};
+  g+=en(744,0,cinta('#FBEBC0','#B98A4A'));
+  // botones 0,168 y 256,168: 248x88 (cortes 30) tabla pintada y pelada
+  const boton=(gr,cl,osc)=>`<path d="${roto(5,8,238,78,1.4,[],13)}" fill="${INK}"/><path d="${roto(8,6,232,68,1.4,[],13)}" fill="${gr}"/><path d="M14 27Q80 24 124 28T234 26M14 51Q90 48 140 52T234 50" stroke="${osc}" stroke-width="2.4" fill="none" opacity=".55"/><path d="${roto(8,6,232,68,1.4,[],13)}" fill="#E6C48A" opacity=".0"/><path d="M12 12H236M13 14V68M235 14V66" stroke="${cl}" stroke-width="5" opacity=".75" filter="url(#gasto)" fill="none"/><path d="M14 71H92M130 71H232" stroke="#D9AE6E" stroke-width="4" opacity=".7" filter="url(#gasto)"/><path d="${roto(6,5,236,72,1.4,[],13)}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>${[[18,17],[230,17],[18,62],[230,62]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#C9A24A" stroke="${INK}" stroke-width="2"/>`).join('')}`;
+  g+=en(0,168,boton('url(#verde)','#B6DB7E','#234D16'))+en(256,168,boton('url(#mostaza)','#FFDD8E','#7A4710'));
+  // barra 512,168: marco 248x48 (corte 22) y relleno 768,168 (corte 16)
+  g+=en(512,168,`<path d="${roto(4,4,240,40,1,[],12)}" fill="#C9A66A"/><path d="M8 12H240" stroke="#7A4F22" stroke-width="7" opacity=".4"/><path d="${roto(4,4,240,40,1,[],12)}" fill="none" stroke="${INK}" stroke-width="4.4"/>`);
+  g+=en(768,168,`<path d="${roto(3,3,242,42,.8,[],12)}" fill="#D98A22"/><path d="M8 13H240" stroke="#FFD67A" stroke-width="7" opacity=".85"/><path d="M8 37H240" stroke="#93520F" stroke-width="7" opacity=".55"/>${Array.from({length:14},()=>`<circle cx="${r(12,236)}" cy="${r(14,36)}" r="${r(1.5,3.5)}" fill="#FFE7A6" opacity=".6"/>`).join('')}`);
+  // separador 512,224: 496x26 · adorno título izq/der 512,256 150x52
+  g+=en(512,224,`<g filter="url(#gasto)">${linea(26,10,470,10,4)}${linea(36,17,460,17,1.6)}</g><path d="M4 12l16 -9v18zM492 12l-16 -9v18z" fill="${INK}"/>${bun(248,13,1.15,1)}<path d="M224 12l8 -6v12zM272 12l-8 -6v12z" fill="${INK}"/>`);
+  const ad=`${linea(4,26,58,26,2.6)}<path d="M2 26l9 -6v12z" fill="${INK}"/>${bun(24,26,.55,1)}${bun(41,26,.55,1)}${cucharon(84,22,1.05,-24)}${bun(124,30,1.25,1)}`;
+  g+=en(512,256,ad)+en(672,256,`<g transform="translate(150 0) scale(-1 1)">${ad}</g>`);
+  // foto 0,264: 420x300 fondo de cocina con cinta en las esquinas
+  let f=`<path d="${roto(16,16,388,268,1.4,[],12)}" fill="${INK}" opacity=".4" transform="translate(4 7)"/><path d="${roto(14,14,392,270,1.4,[],12)}" fill="#F7E8C4" stroke="${INK}" stroke-width="3"/><clipPath id="fo"><path d="${roto(26,26,368,246,1,[],12)}"/></clipPath><g clip-path="url(#fo)"><rect x="20" y="20" width="380" height="260" fill="#A9562F"/>`;
+  for(let j=0;j<5;j++)for(let i=-1;i<8;i++){const c=['#B9643A','#AE5932','#C2714A','#A5502B'][R()*4|0];f+=`<rect x="${26+i*54+(j%2)*27}" y="${26+j*34}" width="50" height="30" rx="4" fill="${c}"/><path d="M${30+i*54+(j%2)*27} ${30+j*34}h34" stroke="#E39A6E" stroke-width="2.4" opacity=".5"/>`}
+  f+=`<radialGradient id="ha"><stop offset="0" stop-color="#FFE9A6" stop-opacity=".85"/><stop offset="1" stop-color="#FFC75A" stop-opacity="0"/></radialGradient><ellipse cx="210" cy="140" rx="200" ry="130" fill="url(#ha)"/><rect x="20" y="198" width="380" height="80" fill="#7A4622"/><rect x="20" y="198" width="380" height="12" fill="#A9703A"/><path d="M20 232H400M20 254H400M110 210V232M260 232V254M180 254V278M330 210V232" stroke="#4E2A12" stroke-width="3" opacity=".8"/><path d="M20 204H400" stroke="#D9A266" stroke-width="2.4"/><rect x="26" y="26" width="368" height="246" fill="none" stroke="#3A1A08" stroke-width="34" opacity=".5" filter="url(#b8)"/><rect width="420" height="300" filter="url(#papel)" opacity=".5"/></g><path d="M330 30L394 88" stroke="#FFF3CF" stroke-width="2.4" opacity=".6"/>`;
+  const tape=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-34 -11l5 4l-5 4l5 4l-5 4l5 4l-4 3H34l-5 -4l5 -4l-5 -4l5 -4l-5 -4l4 -3Z" fill="#FBE6AE" opacity=".93" stroke="${INK}" stroke-width="2"/><path d="M-26 -7H26" stroke="#FFFBE6" stroke-width="3" opacity=".8"/></g>`;
+  f+=tape(30,30,-45)+tape(390,28,43)+tape(30,268,47)+tape(390,270,-45); g+=en(0,264,f);
+  // pestaña 432,316: 124x112 tela gastada (se tiñe con ImageColor3), pegada al libro por la izquierda
+  g+=en(432,316,`<path d="M2 6L104 4Q118 6 119 20L120 90Q118 106 104 107L2 108Z" fill="#241006" transform="translate(0 3)"/><path d="M2 7L103 6Q115 8 116 20L117 88Q115 102 102 103L2 104Z" fill="#F2F2F2"/><path d="M2 7L103 6Q115 8 116 20L117 88Q115 102 102 103L2 104Z" fill="#8a8a8a" opacity=".22" filter="url(#gasto)"/><path d="M2 96H104Q112 95 115 84" stroke="#6b6b6b" stroke-width="9" opacity=".5" fill="none"/><path d="M6 15H100Q107 16 108 24V86Q107 94 99 95H6" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="9 6" opacity=".95"/><path d="M2 5L104 4Q118 6 119 20L120 90Q118 106 104 107L2 107" fill="none" stroke="#2A1208" stroke-width="4"/><path d="M118 38l-8 4l8 5z" fill="#2A1208"/>`);
+  // iconos de pestaña 568,316 · 100x100 cada uno, dorados con tinta
+  const ic=(x,t)=>en(568+x,316,`<g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="#F6CE6B">${t}</g>`);
+  g+=ic(0,`<path d="M14 40H86L80 90H20Z"/><path d="M30 40Q30 14 50 14T70 40" fill="none"/><path d="M22 50H78" stroke="#FFF0B8" stroke-width="4"/>${`<g transform="translate(50 67) scale(1.4)">`+bun(0,0,1).slice(0)+'</g>'}`);
+  g+=ic(108,`<path d="M8 46H92Q90 82 66 86H34Q10 82 8 46Z"/><path d="M8 46q-6 -2 -5 -9M92 46q6 -2 5 -9" fill="none"/><ellipse cx="50" cy="46" rx="42" ry="10" fill="#E8922A"/><circle cx="34" cy="38" r="10" fill="#C9711F"/><circle cx="54" cy="35" r="11" fill="#D98A35"/><circle cx="71" cy="41" r="8" fill="#C9711F"/><path d="M20 60Q24 74 36 78" stroke="#FFF0B8" fill="none"/>`);
+  g+=ic(216,`<path d="M50 8L62 36L92 39L69 59L76 89L50 73L24 89L31 59L8 39L38 36Z"/><path d="M48 24L41 42L26 45" stroke="#FFF0B8" fill="none"/><path d="M64 70l5 6M70 48l8 -4" stroke-width="3"/>`);
+  g+=ic(324,`<path d="M16 14H70L84 28V88H16Z" fill="#FBE9BC"/><path d="M70 14V28H84" fill="#D9B676"/><path d="M28 34H56M28 48H72M28 62H50" stroke-width="4.5" fill="none"/><circle cx="66" cy="72" r="16"/><path d="M66 63V81M61 67h8M62 77h8" stroke-width="3.6"/>`);
+  // sello de cera con X 432,440 110x110
+  let w=[];for(let a=0;a<6.28;a+=.4)w.push([55+Math.cos(a)*r(43,51),55+Math.sin(a)*r(43,51)]);
+  const cur='M'+w.map((p,i)=>{const q=w[(i+1)%w.length];return `${i?'Q':''}${i?p[0].toFixed(1)+' '+p[1].toFixed(1)+' ':''}${((p[0]+q[0])/2).toFixed(1)} ${((p[1]+q[1])/2).toFixed(1)}`}).join('')+'Z';
+  g+=en(432,440,`<path d="${cur}" fill="#4A0E0A" transform="translate(0 5)"/><path d="${cur}" fill="#B3261E" stroke="${INK}" stroke-width="4.5"/><circle cx="55" cy="55" r="33" fill="#97190F" stroke="#6E1009" stroke-width="4"/><path d="M24 34Q34 18 54 17" stroke="#F08A74" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M42 42L68 68M68 42L42 68" stroke="#5E0C07" stroke-width="13" stroke-linecap="round"/><path d="M42 41L68 67M68 41L42 67" stroke="#FFE3C2" stroke-width="8.5" stroke-linecap="round"/>`);
+  // moneda 556,440 90x90 · buñuelo 656,440 90x90 · signo ? 756,440 110x110
+  g+=en(556,440,`<circle cx="45" cy="48" r="38" fill="${INK}"/><circle cx="45" cy="44" r="38" fill="#D29A2E" stroke="${INK}" stroke-width="4.5"/><circle cx="45" cy="44" r="28" fill="#EDBE55" stroke="#8A5A14" stroke-width="3"/><path d="M53 33Q45 27 38 33T45 44T52 55T37 56M45 25V63" stroke="#7A4A0E" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 36Q19 18 36 13" stroke="#FFF0B8" stroke-width="4" fill="none" stroke-linecap="round"/>`)+en(656,440,`<g transform="translate(45 45) scale(3.9)">${bun(0,0,1)}</g>`);
+  g+=en(756,440,`<g filter="url(#ondas)"><circle cx="55" cy="55" r="46" fill="#C9A66A" opacity=".5"/><path d="M36 40Q36 22 56 22T76 42Q76 54 56 60V70" stroke="${INK}" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="56" cy="88" r="7.5" fill="${INK}"/></g>`);
+  // sello TUYA 876,440 140x110
+  g+=en(876,440,`<g transform="translate(70 55) rotate(-12)" filter="url(#gasto)" opacity=".9"><rect x="-58" y="-25" width="116" height="50" rx="9" fill="none" stroke="#A3281C" stroke-width="5.5"/><rect x="-50" y="-17.500" width="100" height="35" rx="5" fill="none" stroke="#A3281C" stroke-width="2"/><path d="M-36 -2l9 10l17 -18M4 -8h34M4 0h34M4 8h22" stroke="#A3281C" stroke-width="5.500" fill="none"/></g>`);
+  // libro cerrado (botón del juego) 0,580 200x220
+  g+=en(0,580,`<g transform="translate(100 112) rotate(8)"><path d="M-66 -78H60Q72 -78 72 -66V84Q72 96 60 96H-66Z" fill="#1E0A05" transform="translate(4 6)"/><path d="M-60 -70H64V90H-60Z" fill="#E2C48A" stroke="${INK}" stroke-width="5"/><path d="M-54 82H62M-54 87H60M66 -60V84" stroke="#8C6430" stroke-width="2.5"/><path d="M-72 -88H52Q62 -88 62 -78V66Q62 78 52 78H-72Q-80 74 -80 64V-76Q-80 -86 -72 -88Z" fill="#8B3220" stroke="${INK}" stroke-width="6"/><clipPath id="lc"><path d="M-72 -88H52Q62 -88 62 -78V66Q62 78 52 78H-72Q-80 74 -80 64V-76Q-80 -86 -72 -88Z"/></clipPath><g clip-path="url(#lc)"><rect x="-80" y="-88" width="142" height="166" fill="#5E1C10" opacity=".5" filter="url(#cuero)"/><rect x="-80" y="-88" width="24" height="170" fill="#5A1A0E"/><path d="M-56 -88V80" stroke="${INK}" stroke-width="4"/><path d="M-50 -82H56" stroke="#E09A6A" stroke-width="5" opacity=".7" filter="url(#gasto)"/></g><path d="M-46 -74H46V62H-46Z" fill="none" stroke="#E2B566" stroke-width="3.5" stroke-dasharray="9 6"/><path d="M62 -52V-78Q62 -88 52 -88H28Q32 -70 46 -70Q46 -56 62 -52ZM62 40V66Q62 78 52 78H28Q32 60 46 60Q46 46 62 40Z" fill="url(#bronce)" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cy="-6" r="35" fill="#5A1A0E" stroke="${INK}" stroke-width="4"/><g transform="translate(0 -6) scale(2.7)">${bun(0,0,1)}</g></g>`);
+  // cinta marcapáginas 212,580 40x150
+  g+=en(212,580,`<path d="M6 0H34V142L20 126L6 144Z" fill="#B3261E" stroke="${INK}" stroke-width="3.5"/><path d="M12 2V124" stroke="#E8705E" stroke-width="3.5" opacity=".7"/>`);
+}
+document.body.innerHTML=`<svg width="${W}" height="${H}" viewBox="${VB}" xmlns="http://www.w3.org/2000/svg">${defs}${g}</svg>`;
+</script></body>

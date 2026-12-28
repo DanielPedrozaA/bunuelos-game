@@ -40,6 +40,16 @@ Pendientes conocidos:
 
 ## Cambio de diseño: máquinas separadas por nivel (18 dic 2026)
 
+**En el código desde el 28 de diciembre de 2026:** precio por nivel
+(`Freidora.Precios`: 50, 100, 1.200, 12.000, 120.000), compra en la Tienda del
+libro e inventario sin tope (la Bodega del libro). El jugador pone cada freidora
+donde quiera (`Colocacion.local.luau`), hasta 5 puestas a la vez
+(`Freidora.Maximo`); con 5, primero guarda una. Solo producen las puestas, por
+segundo (`ProduccionPorSegundo`). Ya no se fríe a mano y la banda está
+desactivada (`Banda.Activa = false`). **Falta:** las dos mejoras de producción y
+velocidad y actualizar la hoja de balance. Lo de abajo es el
+análisis original.
+
 Cada nivel de una máquina es un objeto distinto que se compra aparte y va al
 inventario; el jugador pone y quita las que quiera y **solo las puestas en el
 local producen**. Ya no se sube de nivel en el lugar, y no hay tope de

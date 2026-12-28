@@ -18,27 +18,23 @@ Balance.Economia = {
 	PremioPorMeta = 1, -- premio de la montaña: plata por cada buñuelo de la meta (100 -> 100)
 }
 
--- Freidoras (el generador principal)
+-- Freidoras (el generador principal): cada una puesta produce sola, por segundo
 Balance.Freidora = {
-	Maximo = 5, -- freidoras por jugador
-	Segundos = 5, -- cada cuánto producen solas
-	Produccion = { 0, 2, 6, 15, 40 }, -- buñuelos que fríe sola cada Segundos, por nivel
-	PorToque = { 3, 5, 8, 12, 20 }, -- buñuelos por tanda frita a mano, por nivel (x2 si sale dorada)
-	CostoMejora = { 100, 700, 4000, 35000 }, -- precio para pasar del nivel N al N+1
-	Costos = { 0, 800, 5000, 25000, 120000 }, -- precio de la freidora 1ª, 2ª, 3ª... (la 1ª la regala el tutorial)
-	PrimeraFritura = 6, -- la primera tanda sale grande (momento "wow")
-	EsperaToque = 0.25, -- segundos mínimos entre toques
-	-- freír a mano: la barra se llena en Dura s; sacarla entre DoradaDesde y
-	-- DoradaHasta (fracción de la barra) da el doble; a los Dura + Quema s se quema (sale la mitad).
-	-- FreirBarra.local.luau (cliente) tiene copia de Dura y Quema: si cambian, cámbialos allá también.
-	Dura = 3,
-	Quema = 1.5,
-	DoradaDesde = 0.6,
-	DoradaHasta = 0.8,
+	Maximo = 5, -- freidoras PUESTAS a la vez en el local; las guardadas en la bodega no tienen tope
+	ProduccionPorSegundo = { 0.2, 0.4, 1.2, 3, 8 }, -- buñuelos por segundo que produce cada freidora puesta, por nivel
+	TickSegundos = 1, -- cada cuánto el servidor suma la producción (un solo bucle para todos)
+	-- cada nivel es una máquina distinta que se compra aparte: nada se mejora en el lugar
+	Precios = { 50, 100, 1200, 12000, 120000 }, -- precio de una freidora de cada nivel (la primera la regala el tutorial)
+	-- colocar (PonerFreidora): el servidor valida todo
+	Escala = 0.9, -- un poco más chicas para que quepan y quede pasillo (el cliente la lee de CatalogoFreidoras.Escala)
+	EsperaPoner = 0.2, -- segundos mínimos entre dos pedidos de colocar del mismo jugador
+	ReduccionCaja = 0.2, -- studs que se achica la caja de colisión por lado (tolera roces)
+	InventarioPrueba = { 0, 0, 0, 0, 0 }, -- SOLO en Studio: regalo para probar si no hay inventario guardado; no se guarda
 }
 
 -- Banda transportadora (multiplica lo que fríen solas)
 Balance.Banda = {
+	Activa = false, -- false: no se vende, no se ve y no multiplica (no se usa por ahora)
 	Nombres = { "Banda transportadora", "Banda doble", "Banda turbo dorada" },
 	Costos = { 10000, 80000, 400000 },
 	Mult = { 1.5, 2, 3 },

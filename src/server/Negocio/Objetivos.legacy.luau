@@ -11,7 +11,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local aviso = ReplicatedStorage:WaitForChild("Aviso") -- Robos.legacy.luau lo crea
-local VOLVER_A = 3 -- al renacer se sigue desde "Compra tu 2ª freidora"
+local VOLVER_A = 3 -- al renacer se sigue desde "Ten 2 pailas de gas"
 
 local function negocioDe(jugador)
 	return workspace:FindFirstChild("Negocio_" .. jugador.UserId)
@@ -22,26 +22,21 @@ local function attr(jugador, nombre)
 	return typeof(v) == "number" and v or 0
 end
 
--- la freidora más avanzada que todavía no llega al nivel pedido
-local function freidoraModelo(jugador, nivel)
-	local negocio = negocioDe(jugador)
-	local carpeta = negocio and negocio:FindFirstChild("Freidoras")
-	if not carpeta then return nil end
-	local mejor, nivelMejor = nil, 0
-	for _, f in carpeta:GetChildren() do
-		local n = f:GetAttribute("Nivel") or 1
-		if n < nivel and n > nivelMejor then mejor, nivelMejor = f, n end
+local Balance = require(script.Parent:WaitForChild("Balance")) -- todos los números: Balance.luau
+local PRECIOS = Balance.Freidora.Precios
+
+-- cuántas máquinas de ese nivel o mejores tiene, puestas ("2,1,0,0,0") y guardadas en la bodega
+local function cuantasTiene(jugador, nivel)
+	local n = 0
+	for v in tostring(jugador:GetAttribute("NivelesFreidoras") or ""):gmatch("%d+") do
+		if tonumber(v) >= nivel then n += 1 end
 	end
-	return mejor
-end
-
-local function freidoraParaNivel(jugador, nivel)
-	local f = freidoraModelo(jugador, nivel)
-	return f and (f:FindFirstChild("Cuerpo") or f.PrimaryPart)
-end
-
-local function primeraFreidora(jugador)
-	return freidoraParaNivel(jugador, math.huge)
+	local i = 0
+	for v in tostring(jugador:GetAttribute("InvFreidoras") or ""):gmatch("%d+") do
+		i += 1
+		if i >= nivel then n += tonumber(v) end
+	end
+	return n
 end
 
 local function caja(jugador)
@@ -72,38 +67,41 @@ local function comprar(texto, listo, costo, donde)
 	return { tipo = "comprar", texto = texto, listo = listo, costo = costo, donde = donde }
 end
 
--- lo que cuesta subir la freidora que señala el objetivo "nivel N"
-local function costoNivel(nivel)
-	return function(j)
-		local f = freidoraModelo(j, nivel)
-		return f and f:GetAttribute("CostoMejora")
-	end
+-- comprar una máquina de un nivel: se compra en el libro, así que la guía no señala nada
+local function maquina(texto, nivel, cuantas)
+	return comprar(texto, function(j) return cuantasTiene(j, nivel) >= cuantas end, function() return PRECIOS[nivel] end)
 end
 
 local function costoAttr(nombre)
 	return function(j) return j:GetAttribute(nombre) end
 end
 
+-- las de la banda se saltan mientras esté desactivada (el índice guardado no cambia)
+local function deBanda(mision)
+	mision.quitada = not Balance.Banda.Activa
+	return mision
+end
+
+-- la que puso en el tutorial también cuenta
+local ponerUna = contar("Pon una freidora", "VecesPuesta", 1, 60)
+ponerUna.desdeCero = true
+
 local MISIONES = {
-	contar("Saca 3 tandas en lo dorado", "Perfectos", 3, 60, primeraFreidora),
+	ponerUna,
 	contar("Atiende 5 clientes", "Ventas", 5, 100, caja),
-	comprar("Compra tu 2ª freidora", function(j) return attr(j, "Freidoras") >= 2 end, costoAttr("CostoFreidora")),
-	comprar("Mejora una freidora a nivel 3", function(j) return attr(j, "NivelMax") >= 3 end, costoNivel(3),
-		function(j) return freidoraParaNivel(j, 3) end),
+	maquina("Ten 2 pailas de gas", 2, 2),
+	maquina("Compra la freidora doble", 3, 1),
 	comprar("Contrata un cajero", function(j) return j:GetAttribute("Cajero") == true end, costoAttr("CostoCajero"), caja),
-	comprar("Compra tu 3ª freidora", function(j) return attr(j, "Freidoras") >= 3 end, costoAttr("CostoFreidora")),
-	comprar("Compra la banda", function(j) return attr(j, "NivelBanda") >= 1 end, costoAttr("CostoBanda"), banda),
-	comprar("Mejora una freidora a nivel 4", function(j) return attr(j, "NivelMax") >= 4 end, costoNivel(4),
-		function(j) return freidoraParaNivel(j, 4) end),
+	maquina("Ten 2 freidoras dobles", 3, 2),
+	deBanda(comprar("Compra la banda", function(j) return attr(j, "NivelBanda") >= 1 end, costoAttr("CostoBanda"), banda)),
+	maquina("Compra la freidora industrial", 4, 1),
 	comprar("Protege tus buñuelos: la bóveda", function(j) return attr(j, "Boveda") >= 1 end, costoAttr("CostoBoveda"), boveda),
-	comprar("Compra tu 4ª freidora", function(j) return attr(j, "Freidoras") >= 4 end, costoAttr("CostoFreidora")),
-	comprar("¡Freidora de oro! Nivel 5", function(j) return attr(j, "NivelMax") >= 5 end, costoNivel(5),
-		function(j) return freidoraParaNivel(j, 5) end),
-	comprar("Banda nivel 2", function(j) return attr(j, "NivelBanda") >= 2 end, costoAttr("CostoBanda"), banda),
-	comprar("Compra tu 5ª freidora", function(j) return attr(j, "Freidoras") >= 5 end, costoAttr("CostoFreidora")),
-	comprar("Banda nivel 3", function(j) return attr(j, "NivelBanda") >= 3 end, costoAttr("CostoBanda"), banda),
-	comprar("Todas las freidoras a nivel 5", function(j) return attr(j, "SumaNiveles") >= 25 end, costoNivel(5),
-		function(j) return freidoraParaNivel(j, 5) end),
+	maquina("Ten 2 freidoras industriales", 4, 2),
+	maquina("¡Compra la mega freidora dorada!", 5, 1),
+	deBanda(comprar("Banda nivel 2", function(j) return attr(j, "NivelBanda") >= 2 end, costoAttr("CostoBanda"), banda)),
+	maquina("Ten 2 mega freidoras doradas", 5, 2),
+	deBanda(comprar("Banda nivel 3", function(j) return attr(j, "NivelBanda") >= 3 end, costoAttr("CostoBanda"), banda)),
+	maquina("¡Cocina de oro! 5 mega freidoras", 5, 5),
 	comprar("¡Renace! Empieza más grande", function(j) return attr(j, "Etapa") > (j:GetAttribute("MisionBase") or 1) end,
 		costoAttr("CostoRenacer")),
 }
@@ -138,11 +136,12 @@ end
 local estado = {} -- jugador -> { premio, costo }
 
 local function empezarMision(jugador, i)
+	while MISIONES[i] and MISIONES[i].quitada do i += 1 end
 	if i > #MISIONES then i = VOLVER_A end
 	local m = MISIONES[i]
 	jugador:SetAttribute("Mision", i)
 	if m.tipo == "contar" then
-		jugador:SetAttribute("MisionBase", attr(jugador, m.atributo))
+		jugador:SetAttribute("MisionBase", m.desdeCero and 0 or attr(jugador, m.atributo))
 	elseif m.texto:find("Renace") then
 		jugador:SetAttribute("MisionBase", math.max(1, attr(jugador, "Etapa")))
 	end

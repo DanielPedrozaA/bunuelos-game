@@ -232,6 +232,14 @@ comprar = function(jugador)
 end
 
 local function montar(jugador)
+	if not Balance.Banda.Activa then
+		-- sin modelo, botón ni letrero; el nivel ya comprado se conserva en el guardado
+		local datos = game:GetService("ServerStorage"):WaitForChild("CargarProgreso"):Invoke(jugador)
+		jugador:SetAttribute("BandaGuardada", datos and tonumber(datos.banda) or 0)
+		jugador:SetAttribute("MultBanda", 1)
+		jugador:SetAttribute("NivelBanda", 0)
+		return
+	end
 	local negocio = workspace:WaitForChild("Negocio_" .. jugador.UserId, 30)
 	if not negocio then return end
 	local base = baseDe(negocio)
@@ -250,6 +258,7 @@ end
 
 -- al renacer la banda vuelve a ser silueta (Renacer.legacy.luau)
 game:GetService("ServerStorage"):WaitForChild("Renacio").Event:Connect(function(jugador)
+	jugador:SetAttribute("BandaGuardada", 0) -- renacer también la reinicia
 	local e = estado[jugador]
 	if not e or not e.modelo.Parent then return end
 	jugador:SetAttribute("MultBanda", 1)
