@@ -4,7 +4,7 @@
 -- Cada freidora PUESTA es un generador: produce sola buñuelos por segundo
 -- (Balance.Freidora.ProduccionPorSegundo). Las guardadas no producen. No se fríe a mano.
 -- Los modelos de cada nivel están en ModelosFreidora.luau.
--- El servidor valida dónde se pone (dueño, inventario, piso, choques, frecuencia),
+-- El servidor valida dónde se pone (dueño, inventario, piso, distancia, apoyo, choques, frecuencia),
 -- arma el modelo, cobra y decide la producción. El cliente solo dibuja el fantasma.
 --
 -- Atributos del jugador (los escribe este script):
@@ -213,9 +213,9 @@ local function dentroDelPiso(piso, x, z)
 	return math.abs(x) <= piso.Size.X / 2 and math.abs(z) <= piso.Size.Z / 2
 end
 
--- pivote sobre el piso en (x, z) locales con giro "yaw" (radianes, alrededor de Y)
-local function pivoteEn(piso, x, z, yaw)
-	return piso.CFrame * CFrame.new(x, piso.Size.Y / 2, z) * CFrame.Angles(0, yaw, 0)
+-- pivote en (x, z) locales a "alto" studs sobre el piso, con giro "yaw" (radianes, alrededor de Y)
+local function pivoteEn(piso, x, z, yaw, alto)
+	return piso.CFrame * CFrame.new(x, piso.Size.Y / 2 + (alto or 0), z) * CFrame.Angles(0, yaw, 0)
 end
 
 -- busca un lugar libre para una freidora: primero los puestos viejos de la cocina y luego
@@ -537,10 +537,25 @@ poner.OnServerEvent:Connect(function(jugador, nivel, cf)
 		aviso:FireClient(jugador, "Ahí no se puede")
 		return
 	end
-	-- solo giro alrededor de Y: se descarta la inclinación y la altura (siempre sobre el piso)
+	-- cerca del personaje y a una altura razonable
+	local raiz = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart")
+	if not raiz then return end
+	local mio = piso.CFrame:PointToObjectSpace(raiz.Position)
+	local distancia = Vector2.new(local_.X - mio.X, local_.Z - mio.Z).Magnitude
+	if not Colision.enRango(local_.Y - piso.Size.Y / 2, distancia) then
+		aviso:FireClient(jugador, "Ahí no se puede")
+		return
+	end
+	-- solo giro alrededor de Y: se descarta la inclinación
 	if math.abs(mira.X) + math.abs(mira.Z) < 1e-3 then return end
 	local yaw = math.atan2(-mira.X, -mira.Z)
-	local destino = CFrame.new(piso.CFrame * Vector3.new(local_.X, piso.Size.Y / 2, local_.Z)) * CFrame.Angles(0, yaw, 0)
+	-- apoyada en algo sólido: la altura la pone la superficie, no el cliente
+	local apoyo = Colision.apoyo(negocio, pos)
+	if not apoyo then
+		aviso:FireClient(jugador, "Ponla sobre algo firme")
+		return
+	end
+	local destino = CFrame.new(pos.X, apoyo, pos.Z) * CFrame.Angles(0, yaw, 0)
 	if not espacioLibre(negocio, nivel, destino, nil, true) then
 		aviso:FireClient(jugador, "Ahí no cabe")
 		return
@@ -582,19 +597,25 @@ guardarPedido.OnServerEvent:Connect(function(jugador, indice)
 end)
 
 -- guardado (Guardado.legacy.luau): inv = { n1..n5 } y freidoras = { { n = nivel, c = { x, y, z, yaw } } }
--- con la posición relativa a Piso__base. Los guardados viejos traen "p" (el puesto).
+-- con la posición relativa a Piso__base (y desde su centro: el piso es y = Size.Y/2;
+-- sin y, va en el piso). Los guardados viejos traen "p" (el puesto).
 local function numeroFinito(v)
 	return typeof(v) == "number" and v == v and math.abs(v) < 1e5
 end
 
 -- la posición guardada ya fue válida: se usa tal cual y solo se busca otro hueco si
--- de verdad está ocupada; si no hay hueco, va al inventario
+-- de verdad está ocupada; si no hay hueco, va al inventario. Si estaba sobre algo que
+-- ya no está, también va al inventario
 local function restaurarUna(jugador, st, negocio, carpeta, piso, nivel, f)
 	local destino
+	local sinApoyo = false
 	local c = f.c
 	if typeof(c) == "table" and numeroFinito(c[1]) and numeroFinito(c[3]) then
 		if dentroDelPiso(piso, c[1], c[3]) then
-			destino = pivoteEn(piso, c[1], c[3], numeroFinito(c[4]) and c[4] or 0)
+			local alto = numeroFinito(c[2]) and c[2] - piso.Size.Y / 2 or 0
+			if math.abs(alto) <= Colision.APOYO_TOL then alto = 0 end
+			destino = pivoteEn(piso, c[1], c[3], numeroFinito(c[4]) and c[4] or 0, alto)
+			sinApoyo = alto ~= 0 and not (alto <= Colision.ALTO_MAX and Colision.apoyo(negocio, destino.Position))
 		end
 	else
 		-- guardado viejo: el puesto fijo de antes
@@ -603,8 +624,8 @@ local function restaurarUna(jugador, st, negocio, carpeta, piso, nivel, f)
 			destino = pivoteEn(piso, PUESTOS_VIEJOS[puesto], Z_COCINA, 0)
 		end
 	end
-	if #ordenadas(carpeta) >= MAXIMO then
-		destino = nil -- cocina llena: al inventario
+	if sinApoyo or #ordenadas(carpeta) >= MAXIMO then
+		destino = nil -- sin apoyo o cocina llena: al inventario
 	elseif not (destino and espacioLibre(negocio, nivel, destino)) then
 		destino = buscarLibre(negocio, nivel)
 	end
