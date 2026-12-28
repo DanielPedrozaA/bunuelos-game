@@ -93,8 +93,12 @@ local function foto(jugador)
 		mision = jugador:GetAttribute("Mision") or 1,
 		perfectos = jugador:GetAttribute("Perfectos") or 0,
 		boveda = jugador:GetAttribute("Boveda") or 0,
-		freidoras = {},
+		freidoras = {}, -- las puestas en la cocina
+		guardadas = {}, -- la bodega: cuántas hay de cada nivel
 	}
+	for n in tostring(jugador:GetAttribute("FreidorasGuardadas") or ""):gmatch("%d+") do
+		table.insert(datos.guardadas, tonumber(n))
+	end
 	local banda = negocio:FindFirstChild("Banda")
 	if banda then datos.banda = banda:GetAttribute("Nivel") or 0 end
 	local carpeta = negocio:FindFirstChild("Freidoras")

@@ -214,8 +214,8 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
 - **Celebración al comprar freidora**: rebote, chispas, confeti, destello y letrero.
 - **Freidoras nivel 1 a 5** (`ModelosFreidora.luau`): paila de barro, paila de gas,
   freidora doble, industrial con banda y mega freidora dorada. El nivel 1 fríe solo
-  a mano; desde el 2 fríe sola. Hoy se suben de nivel en el lugar con un botón
-  Mejorar; la regla nueva es comprar cada nivel aparte (pendiente de cambiar en el código).
+  a mano; desde el 2 fríe sola. Cada nivel se compra aparte en el libro
+  y lo que no cabe en la cocina va a la bodega.
 - **Caja registradora** (`Caja.legacy.luau`): los clientes pagan en la caja y el
   jugador cobra; un cajero (2.000) cobra solo.
 - **Clientes**: piden con globo, saltan al recibir, la mitad se queda a comer en

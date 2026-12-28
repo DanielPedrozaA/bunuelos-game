@@ -20,12 +20,12 @@ Balance.Economia = {
 
 -- Freidoras (el generador principal)
 Balance.Freidora = {
-	Maximo = 5, -- freidoras por jugador
+	Maximo = 5, -- puestos en la cocina; las que no caben van a la bodega (sin tope)
 	Segundos = 5, -- cada cuánto producen solas
 	Produccion = { 0, 2, 6, 15, 40 }, -- buñuelos que fríe sola cada Segundos, por nivel
 	PorToque = { 3, 5, 8, 12, 20 }, -- buñuelos por tanda frita a mano, por nivel (x2 si sale dorada)
-	CostoMejora = { 100, 700, 4000, 35000 }, -- precio para pasar del nivel N al N+1
-	Costos = { 0, 800, 5000, 25000, 120000 }, -- precio de la freidora 1ª, 2ª, 3ª... (la 1ª la regala el tutorial)
+	-- cada nivel es una máquina distinta que se compra aparte: nada se mejora en el lugar
+	Precios = { 50, 100, 1200, 12000, 120000 }, -- precio de comprar una freidora de cada nivel (la primera la regala el tutorial)
 	PrimeraFritura = 6, -- la primera tanda sale grande (momento "wow")
 	EsperaToque = 0.25, -- segundos mínimos entre toques
 	-- freír a mano: la barra se llena en Dura s; sacarla entre DoradaDesde y

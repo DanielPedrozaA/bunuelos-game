@@ -168,7 +168,7 @@ local function armarMenu(menu, centro)
 	end
 	local precio = tarjeta("BUÑUELO", DORADO)
 	local vendidos = tarjeta("VENTAS", Color3.fromHex("7CFF6B"))
-	local mejora = tarjeta("MEJORA", Color3.fromHex("5AB4FF"))
+	local nueva = tarjeta("NUEVA", Color3.fromHex("5AB4FF"))
 	precio.Text = "10"
 
 	local function refrescar()
@@ -177,10 +177,10 @@ local function armarMenu(menu, centro)
 			vendidos.Text = v
 			pulso(vendidos)
 		end
-		local costo = jugador:GetAttribute("CostoMejora")
-		mejora.Text = typeof(costo) == "number" and corto(costo) or "¡MÁX!"
+		local costo = jugador:GetAttribute("CostoFreidora")
+		nueva.Text = typeof(costo) == "number" and corto(costo) or "¡MÁX!"
 	end
-	for _, a in { "Ventas", "CostoMejora" } do
+	for _, a in { "Ventas", "CostoFreidora" } do
 		jugador:GetAttributeChangedSignal(a):Connect(refrescar)
 	end
 	refrescar()

@@ -100,7 +100,7 @@ local ultimoPaso = nil
 local function refrescar()
 	local paso = jugador:GetAttribute("PasoInicio")
 	local plata = jugador:GetAttribute("Plata") or 0
-	local costo = jugador:GetAttribute("CostoMejora")
+	local costo = jugador:GetAttribute("CostoFreidora")
 
 	if paso == FREIR then
 		pista.Text = "¡Toca la freidora y fríe!"
@@ -110,22 +110,22 @@ local function refrescar()
 	pista.Visible = paso == FREIR or paso == CLIENTE
 	if paso ~= ultimoPaso and pista.Visible then latido(escalaPista) end
 
-	-- la meta se ve desde la primera venta y hasta mejorar la freidora a nivel 2
+	-- la meta se ve desde la primera venta y hasta comprar la paila de gas
 	meta.Visible = paso == META and typeof(costo) == "number" and costo > 0
 	if meta.Visible then
 		-- la barra arranca con algo ganado para que no se sienta lejos
 		local avance = math.clamp(plata / costo, 0, 1)
 		relleno.Size = UDim2.fromScale(math.max(avance, 0.08), 1)
 		if plata >= costo then
-			textoMeta.Text = "¡Toca tu freidora y mejórala!"
+			textoMeta.Text = "¡Abre el libro y compra!"
 		else
-			textoMeta.Text = `Mejorar freidora: {formatear(plata)} / {formatear(costo)}`
+			textoMeta.Text = `Freidora nueva: {formatear(plata)} / {formatear(costo)}`
 		end
 	end
 	ultimoPaso = paso
 end
 
-for _, atributo in { "PasoInicio", "Plata", "CostoMejora" } do
+for _, atributo in { "PasoInicio", "Plata", "CostoFreidora" } do
 	jugador:GetAttributeChangedSignal(atributo):Connect(refrescar)
 end
 refrescar()
