@@ -205,10 +205,10 @@ local fila2 = fila(94, { { "Cancelar", Color3.fromHex("B5483E"), 0.4 }, { "Poner
 local btnRotar, btnIzq, btnDer, btnIman = fila1[1], fila1[2], fila1[3], fila1[4]
 local btnCancelar, btnPoner = fila2[1], fila2[2]
 
--- aviso corto (abajo en el centro, sobre los controles)
+-- aviso corto (abajo en el centro, sobre los controles y la pista del tutorial)
 local aviso = Instance.new("TextLabel")
 aviso.AnchorPoint = Vector2.new(0.5, 1)
-aviso.Position = UDim2.new(0.5, 0, 1, -176)
+aviso.Position = UDim2.new(0.5, 0, 1, -212)
 aviso.Size = UDim2.new(0.8, 0, 0, 36)
 aviso.BackgroundTransparency = 1
 aviso.Font = Enum.Font.FredokaOne

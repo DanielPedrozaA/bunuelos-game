@@ -1632,7 +1632,7 @@ jugador:GetAttributeChangedSignal("Plata"):Connect(function()
 end)
 
 local function mostrarContador(si)
-	for _, nombre in { "Contadores", "Objetivos", "Colocacion" } do
+	for _, nombre in { "Contadores", "Objetivos", "Colocacion", "Inicio" } do
 		local afuera = gui.Parent and gui.Parent:FindFirstChild(nombre)
 		if afuera and afuera:IsA("ScreenGui") then afuera.Enabled = si end
 	end
