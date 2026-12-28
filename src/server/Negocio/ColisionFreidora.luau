@@ -36,6 +36,7 @@ C.DIST_MAX = 16 -- lo más lejos que va el fantasma
 C.DIST_SERVIDOR = 18 -- lo que acepta el servidor (el máximo + el imán y algo de retraso)
 C.ALTO_MAX = 8 -- studs sobre el piso
 C.APOYO_TOL = 0.3 -- studs entre la base y la superficie de apoyo
+C.EMPUJE_MAX = 0.8 -- studs que el fantasma se puede separar de una pared para caber
 
 -- ¿altura (sobre el piso) y distancia horizontal al personaje aceptables? NaN da false
 function C.enRango(alto, distancia)
@@ -57,6 +58,18 @@ function C.distanciaPegada(dx, dz, ox, oz, hx, hz, yaw)
 	end
 	if d > C.DIST_MIN then d += 0.2 end -- margen: el servidor ve al personaje un pelo atrás
 	return d
+end
+
+-- primer desplazamiento, yendo de "desde" hacia "hasta" en pasos de "paso" (incluidos los
+-- dos extremos), en el que cabe(d) es cierto; nil si en ninguno. Sirve para pegar el
+-- fantasma a una pared sin meterlo en lo que sobresale (antepechos, otra freidora)
+function C.primerLibre(desde, hasta, paso, cabe)
+	local n = math.ceil(math.abs(hasta - desde) / paso - 1e-6)
+	for i = 0, n do
+		local d = i == n and hasta or desde + (hasta - desde) * i / n
+		if cabe(d) then return d end
+	end
+	return nil
 end
 
 -- rayo contra lo sólido, sin personajes, clientes ni montaña. Con "soloApoyo" tampoco

@@ -35,6 +35,7 @@ local NIVELES = 5
 local ALTO_CABEZA = 1.5 -- studs sobre la raíz: desde aquí sale el rayo y se busca el apoyo
 local ALCANCE_RAYO = 100 -- studs
 local IMAN_RANGO = 1.5 -- studs: pared o máquina más cerca que esto, se pega
+local PASO_AJUSTE = 0.15 -- studs: de a cuánto se separa de una pared hasta que cabe
 local MAX_REVISIONES = 15 -- por segundo
 local SUAVIZADO = 18 -- más alto = el fantasma sigue más rápido
 local GIRO_FINO = math.rad(5) -- un toque en giro fino
@@ -343,7 +344,8 @@ local function cfCon(pos, yaw)
 	return CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
 end
 
--- pega y alinea a la pared o máquina más cercana (dentro de IMAN_RANGO)
+-- alinea con la pared o máquina más cercana (dentro de IMAN_RANGO). Devuelve el giro, la
+-- dirección hacia ella y cuánto hay de la caja a la superficie; nil si no hay ninguna
 local function imantar(pos, yaw)
 	local cf = cfCon(pos, yaw)
 	local centro = (cf * cajaOffset).Position
@@ -357,7 +359,7 @@ local function imantar(pos, yaw)
 			if gap < mejorGap then mejor, mejorGap, mejorIdx, mejorNormal = r, gap, i, r.Normal end
 		end
 	end
-	if not mejor then return pos, yaw end
+	if not mejor then return nil end
 	-- girar para que ese lado quede paralelo a la superficie
 	local u = Vector3.new(dirs[mejorIdx].X, 0, dirs[mejorIdx].Z).Unit
 	local v = Vector3.new(-mejorNormal.X, 0, -mejorNormal.Z).Unit
@@ -367,9 +369,8 @@ local function imantar(pos, yaw)
 	local centro2 = (cf2 * cajaOffset).Position
 	local dirs2 = { cf2.RightVector, -cf2.RightVector, -cf2.LookVector, cf2.LookVector }
 	local r2 = workspace:Raycast(centro2, dirs2[mejorIdx] * (mitades[mejorIdx] + IMAN_RANGO), paramsRayo)
-	if not r2 then return pos, yaw end
-	local gap2 = r2.Distance - mitades[mejorIdx]
-	return pos + Vector3.new(dirs2[mejorIdx].X, 0, dirs2[mejorIdx].Z).Unit * gap2, yaw2
+	if not r2 then return nil end
+	return yaw2, Vector3.new(dirs2[mejorIdx].X, 0, dirs2[mejorIdx].Z).Unit, r2.Distance - mitades[mejorIdx]
 end
 
 -- cajas de las freidoras puestas, por nivel: la misma medida que hace el servidor
@@ -411,10 +412,12 @@ local function puntoCamara(negocio, suelo, raiz, yaw)
 	local hx, hz = cajaTam.X / 2, cajaTam.Z / 2
 
 	-- pared, costado u otra máquina: se queda pegado por fuera
+	local pared = nil -- normal horizontal de lo que se está mirando, si es una pared
 	if golpe and not encima and golpe.Normal.Y <= 0.7 then
 		local n = Vector3.new(golpe.Normal.X, 0, golpe.Normal.Z)
 		if n.Magnitude > 0.1 then
 			n = n.Unit
+			pared = n
 			local medio = hx * math.abs(n:Dot(girada.RightVector)) + hz * math.abs(n:Dot(girada.LookVector))
 			punto += n * (medio - centro:Dot(n) + 0.05)
 		end
@@ -440,6 +443,7 @@ local function puntoCamara(negocio, suelo, raiz, yaw)
 		local q = Vector2.new(yo.X, yo.Z) + haciaDonde * acotada
 		punto = suelo.CFrame * Vector3.new(q.X, p.Y, q.Y)
 		encima = false
+		pared = nil -- ya no queda contra ella
 	end
 
 	-- apoyo: la superficie tocada o, si no, lo que haya debajo
@@ -449,7 +453,14 @@ local function puntoCamara(negocio, suelo, raiz, yaw)
 		local y = abajo and abajo.Position.Y or suelo.Position.Y + suelo.Size.Y / 2
 		punto = Vector3.new(punto.X, y, punto.Z)
 	end
-	return punto
+	return punto, pared
+end
+
+local function evaluar(negocio, suelo, cf)
+	local p = suelo.CFrame:PointToObjectSpace(cf.Position)
+	if math.abs(p.X) > suelo.Size.X / 2 or math.abs(p.Z) > suelo.Size.Z / 2 then return "fuera" end
+	if p.Y - suelo.Size.Y / 2 > Colision.ALTO_MAX or not Colision.apoyo(negocio, cf.Position) then return "flota" end
+	return hayChoque(cf) and "choca" or "libre"
 end
 
 local function calcular(raiz)
@@ -462,25 +473,36 @@ local function calcular(raiz)
 	filtrar()
 	ultimaCam, ultimaRaiz = workspace.CurrentCamera.CFrame, raiz.Position
 	local yaw = yawBase + giro
-	local pos = puntoCamara(negocio, suelo, raiz, yaw)
+	local pos, pared = puntoCamara(negocio, suelo, raiz, yaw)
+	local function cabe(p, y)
+		return evaluar(negocio, suelo, cfCon(p, y)) == "libre"
+	end
+	-- mirando una pared: si algo de abajo sobresale (antepecho de ventana), se separa
+	if pared and evaluar(negocio, suelo, cfCon(pos, yaw)) == "choca" then
+		local d = Colision.primerLibre(0, Colision.EMPUJE_MAX, PASO_AJUSTE, function(d)
+			return cabe(pos + pared * d, yaw)
+		end)
+		if d then pos += pared * d end
+	end
 	if imanEncendido then
-		local pos2, yaw2 = imantar(pos, yaw)
-		-- el imán no lo saca de su apoyo
-		if Colision.apoyo(negocio, pos2) then pos, yaw = pos2, yaw2 end
+		local yaw2, hacia, gap = imantar(pos, yaw)
+		if yaw2 then
+			-- pegado dejando el mismo margen que la regla le quita a la caja; si ahí no cabe,
+			-- se devuelve hasta donde sí (entre pegado y libre, gana libre)
+			local pegado = gap - REDUCCION
+			local d = Colision.primerLibre(pegado, math.min(pegado, 0) - Colision.EMPUJE_MAX, PASO_AJUSTE, function(d)
+				return cabe(pos + hacia * d, yaw2)
+			end)
+			if d then
+				pos, yaw = pos + hacia * d, yaw2
+			elseif not cabe(pos, yaw) and Colision.apoyo(negocio, pos + hacia * pegado) then
+				pos, yaw = pos + hacia * pegado, yaw2 -- no cabe de ninguna forma: rojo y alineado
+			end
+		end
 	end
 	objetivoCF = cfCon(pos, yaw)
 	if not actualCF then actualCF = objetivoCF end
-	local local_ = suelo.CFrame:PointToObjectSpace(pos)
-	local dentro = math.abs(local_.X) <= suelo.Size.X / 2 and math.abs(local_.Z) <= suelo.Size.Z / 2
-	if not dentro then
-		ponerEstado("fuera")
-	elseif local_.Y - suelo.Size.Y / 2 > Colision.ALTO_MAX or not Colision.apoyo(negocio, pos) then
-		ponerEstado("flota")
-	elseif hayChoque(objetivoCF) then
-		ponerEstado("choca")
-	else
-		ponerEstado("libre")
-	end
+	ponerEstado(evaluar(negocio, suelo, objetivoCF))
 	sucio = false
 	ultimaRevision = os.clock()
 end
