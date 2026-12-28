@@ -152,7 +152,7 @@ cuánto tardan en la primera compra, en qué se traban, si quieren seguir a los
 | Armas de panadería y skins | Después (fase 4) | Va con el PvP |
 | Plaza de mercado común | Nevera | Se parece mucho a la chiva |
 | Fusión de 3 iguales | Nevera | Otra regla para explicar |
-| Renacer | Fase 4, después de la fábrica | Decidido: te lleva a servidores de "OG" que ya renacieron |
+| Renacer | Fase 4, después de la fábrica | Antes: servidores de "OG". Desde el 28 de diciembre de 2026 queda sin definir y en pausa |
 | Navidad | Nevera hasta dic. 2027 | No alcanza para este diciembre |
 
 ## Decisiones que necesitamos de Daniel y Pablo
