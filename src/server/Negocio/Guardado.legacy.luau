@@ -53,7 +53,7 @@ local function cargar(jugador)
 		-- estos los leen otros scripts al armar el negocio
 		jugador:SetAttribute("Producidos", datos.producidos or 0)
 		jugador:SetAttribute("Ventas", datos.ventas or 0)
-		jugador:SetAttribute("Cajero", datos.cajero == true)
+		jugador:SetAttribute("Cajero", datos.cajero == true or Balance.Caja.CajeroAutomatico) -- partida vieja sin cajero: lo trae de regalo
 		jugador:SetAttribute("YaFrio", true)
 	end
 	for _, hilo in esperando[jugador] or {} do
