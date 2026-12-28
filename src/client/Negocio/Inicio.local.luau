@@ -118,7 +118,7 @@ local function refrescar()
 	local guardada = tostring(jugador:GetAttribute("InvFreidoras")):find(",.*[1-9]") ~= nil
 	if meta.Visible and guardada then
 		relleno.Size = UDim2.fromScale(1, 1)
-		textoMeta.Text = "¡Pon tu freidora nueva!"
+		textoMeta.Text = "¡Abre el libro y ponla!"
 	elseif meta.Visible then
 		-- la barra arranca con algo ganado para que no se sienta lejos
 		local avance = math.clamp(plata / costo, 0, 1)

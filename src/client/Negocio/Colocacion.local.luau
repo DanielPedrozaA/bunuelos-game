@@ -1,7 +1,8 @@
 -- Colocar freidoras (cliente). Solo dibuja y pide: el servidor valida todo
 -- (nivel, inventario, piso, colisión, frecuencia) y decide el resultado.
 --
--- 1. Panel con las freidoras guardadas (atributo InvFreidoras = "n1,n2,n3,n4,n5").
+-- 1. Las guardadas (atributo InvFreidoras = "n1,n2,n3,n4,n5") se ponen desde el
+--    libro (pestaña Cocina); aquí no hay botón propio.
 -- 2. Modo fantasma: un clon de CatalogoFreidoras[nivel] que sigue hacia donde
 --    mira el personaje. Rojo si choca o está fuera del piso, verde si cabe: se
 --    pintan sus propias piezas (un Highlight no tiñe piezas semitransparentes).
@@ -87,8 +88,8 @@ local function obtenerPiso()
 	return piso
 end
 
--- se definen más abajo; se declaran aquí para que salir/entrar los vean
-local contextoColocar, refrescarPanel
+-- se define más abajo; se declara aquí para que salir/entrar lo vean
+local contextoColocar
 
 -- ===== inventario =====
 local inv = table.create(NIVELES, 0)
@@ -143,40 +144,6 @@ local function nuevoBoton(texto, color, padre)
 	estilo(b, color)
 	b.Parent = padre
 	return b
-end
-
--- inventario: UN botón "Freidoras" a la derecha, en la mitad (lejos del libro, del
--- joystick y del salto); al tocarlo salen los niveles en fila hacia la izquierda
-local panel = Instance.new("Frame")
-panel.Name = "Inventario"
-panel.AnchorPoint = Vector2.new(1, 0.5)
-panel.Position = UDim2.new(1, -10, 0.5, 14)
-panel.Size = UDim2.fromOffset(0, 52)
-panel.AutomaticSize = Enum.AutomaticSize.X
-panel.BackgroundTransparency = 1
-panel.Visible = false
-panel.Parent = gui
-do
-	local l = Instance.new("UIListLayout")
-	l.FillDirection = Enum.FillDirection.Horizontal
-	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	l.Padding = UDim.new(0, 6)
-	l.SortOrder = Enum.SortOrder.LayoutOrder
-	l.Parent = panel
-end
-local btnAbrir = nuevoBoton("Freidoras", CAFE, panel)
-btnAbrir.LayoutOrder = NIVELES + 1
-btnAbrir.Size = UDim2.fromOffset(104, 52)
-btnAbrir.Selectable = true
-local desplegado = false
-local botonesInv = {}
-for n = 1, NIVELES do
-	local b = nuevoBoton("Nivel " .. n, VERDE, panel)
-	b.LayoutOrder = n
-	b.Size = UDim2.fromOffset(64, 52) -- grande para el dedo
-	b.Selectable = true
-	b.Visible = false
-	botonesInv[n] = b
 end
 
 -- controles del modo fantasma (abajo al centro)
@@ -502,7 +469,6 @@ local function salir()
 	dirBoton, dirTecla = 0, 0
 	controles.Visible = false
 	contextoColocar.Enabled = false
-	refrescarPanel()
 	-- un poco después: la misma pulsación que canceló no debe activar un botón ni saltar
 	task.delay(0.2, function()
 		if activo then return end
@@ -594,7 +560,6 @@ local function entrar(nivel, desdeMover)
 	activo = true
 	porMover = desdeMover == true
 	invAlEnviar = nil
-	desplegado = false
 	GuiService.SelectedObject = nil -- que ButtonA no active además un botón seleccionado
 	nivelActivo = nivel
 	contador += 1
@@ -620,7 +585,6 @@ local function entrar(nivel, desdeMover)
 	bloqueoHasta = os.clock() + 0.25 -- el toque que abrió el modo no pone nada
 	controles.Visible = true
 	contextoColocar.Enabled = true
-	refrescarPanel()
 	refrescarTextos()
 	calcular(puntoFrente(raiz))
 	-- las teclas del fantasma son las mismas que las de los botones de las freidoras
@@ -679,21 +643,6 @@ btnRotar.Activated:Connect(girar90)
 btnIman.Activated:Connect(alternarIman)
 btnCancelar.Activated:Connect(salir)
 btnPoner.Activated:Connect(poner)
-for n = 1, NIVELES do
-	botonesInv[n].Activated:Connect(function() entrar(n) end)
-end
-btnAbrir.Activated:Connect(function()
-	desplegado = not desplegado
-	refrescarPanel()
-	if desplegado and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-		for n = 1, NIVELES do
-			if botonesInv[n].Visible then
-				GuiService.SelectedObject = botonesInv[n]
-				break
-			end
-		end
-	end
-end)
 
 -- ===== teclado y control (Input Action System; solo prendido en modo fantasma) =====
 local carpetaInput = Instance.new("Folder")
@@ -742,23 +691,10 @@ UserInputService.TouchTapInWorld:Connect(function(_, procesado)
 	if not procesado and activo then poner() end
 end)
 
--- ===== panel de inventario =====
-function refrescarPanel()
-	local total = 0
-	for n = 1, NIVELES do
-		local cantidad = inv[n]
-		total += cantidad
-		botonesInv[n].Visible = desplegado and cantidad > 0
-		if cantidad > 0 then botonesInv[n].Text = ("Nivel %d\nx%d"):format(n, cantidad) end
-	end
-	btnAbrir.Text = ("Freidoras\n%d"):format(total)
-	panel.Visible = total > 0 and not activo
-end
-
+-- ===== inventario y avisos del servidor =====
 local pendienteMover = nil -- IniciarMover puede llegar antes que el atributo
 jugador:GetAttributeChangedSignal("InvFreidoras"):Connect(function()
 	leerInv()
-	refrescarPanel()
 	if activo and (inv[nivelActivo] <= 0 or (porMover and invAlEnviar and inv[nivelActivo] < invAlEnviar)) then
 		salir() -- ya no quedan de ese nivel, o ya quedó la que se estaba moviendo
 	elseif not activo and pendienteMover and inv[pendienteMover] > 0 then
@@ -767,7 +703,6 @@ jugador:GetAttributeChangedSignal("InvFreidoras"):Connect(function()
 		entrar(nivel, true)
 	end
 end)
-refrescarPanel()
 refrescarTextos()
 
 if avisoRemoto then
