@@ -98,11 +98,12 @@ Valores actuales del prototipo, que son provisionales:
 
 | Dato | Valor actual |
 | --- | --- |
-| Máximo de freidoras | 5 hoy en el código; la regla nueva es sin tope, solo el espacio del local |
+| Máximo de freidoras | 5 hoy en el código; la regla nueva es sin tope, solo el espacio del local (en el inventario caben las que sean) |
 | Producción por freidora | 1 buñuelo cada 5 segundos |
 | Costo | La primera es gratis (la da el tutorial); después 50, 250, 1.000 y 5.000 de plata |
-| Freír a mano | Tocar la freidora ("Freír") da 1 buñuelo; la primera vez da 6 |
-| Colocación | Botón en pantalla, vista previa, **R** gira 45°, clic coloca |
+| Freír a mano | Hoy en el prototipo: tocar la freidora da 1 buñuelo; la primera vez da 6. **Se quita** (decidido el 28 de diciembre de 2026): todo produce solo |
+| Colocación | Hoy: botón en pantalla, vista previa, **R** gira 45°, clic coloca. Nueva (decidida, pendiente de código): fantasma libre que sigue la mirada, rojo si choca y verde o azul si está libre, imán suave apagable, botones en pantalla para rotar y cancelar (ver `docs/decisiones.md`, 2026-12-28) |
+| Producción (nueva) | Generador automático: +X buñuelos por segundo, animación constante y numerito "+X buñuelo" encima, sin banda |
 
 Falta que haya versiones mejores (los niveles de `docs/mejoras-y-skins.md`, que se compran como máquinas aparte) y poder recoger o mover una freidora ya colocada.
 
@@ -206,7 +207,9 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
 
 - **Montaña de buñuelos** (`src/server/Negocio/Montana.legacy.luau`): una pila en
   el parqueadero que crece con los buñuelos guardados. Uno por uno al principio,
-  luego crece con el logaritmo y los buñuelos se agrandan; tope de 220 piezas para
+  luego crece con el logaritmo y los buñuelos se agrandan (desde el 28 de diciembre
+  de 2026 es solo un marcador del total, sin buñuelos que lleguen por banda; los
+  mostradores muestran una cantidad visual según lo que tiene el jugador); tope de 220 piezas para
   que vaya bien en Android barato. Encima, el número en grande.
 - **Metas de producción**: al pasar 100, 1K, 10K, 100K... buñuelos fritos (atributo
   `Producidos`) cae un buñuelo gigante del cielo sobre la montaña, llueven buñuelos,
@@ -223,8 +226,10 @@ freidora y vitrina de `docs/mejoras-y-skins.md` son la Etapa 1.
 - **Pantallas vivas** (`Pantallas.local.luau`): televisor con buñuelos fritos y
   la etapa, tablero de menú con precio, ventas y próxima mejora.
 - **Banda transportadora** (`Banda.legacy.luau`): 3 niveles, x1,5 / x2 / x3 a lo
-  que fríen solas; los buñuelos viajan hasta la montaña.
-- **Renacer** (`Renacer.legacy.luau`): con 1M de plata pasa a la etapa 2
+  que fríen solas; los buñuelos viajan hasta la montaña. **En pausa por completo**
+  (decidido el 28 de diciembre de 2026): las freidoras producen solas sin banda y la
+  montaña es solo un marcador del total.
+- **Renacer** (`Renacer.legacy.luau`; desde el 28 de diciembre de 2026 queda sin definir y en pausa): con 1M de plata pasa a la etapa 2
   (Panadería) y cada etapa multiplica producción y ventas x1000. Se reinician
   plata, freidoras y banda; se quedan la montaña, el total frito y el cajero.
 - **Guardado** (`Guardado.legacy.luau`): DataStore `Progreso_v1`.
@@ -272,7 +277,8 @@ Ideas del 18 de diciembre de 2026. Cuándo entra cada una está en `docs/plan.md
   Legendario dorado, Mítico rojo y OG arcoíris animado.
 - La freidora de nivel 1 saca casi solo comunes; la de último nivel puede sacar
   legendarios y míticos. Así mejorar también es mejorar la suerte.
-- Los raros saltan de la freidora y hay que ir a recogerlos. Dan mucha plata,
+- Los raros salen por suerte en alguna producción de la freidora (una probabilidad
+  pequeña en cada una) y hay que ir a verlos y recogerlos. Dan mucha plata,
   dan buffs (producción o raids) y se exhiben en el local.
 - Buñuelopedia: colección de todos los tipos, con premio por completarla.
 
